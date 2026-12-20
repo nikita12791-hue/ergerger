@@ -144,6 +144,10 @@ export const LANDMARKS: LandmarkPoint[] = [
   { id: 'respublika_park', label: 'ТРЦ «Respublika Park»', position: [-198.0, 0.1, -809.0], yaw: Math.PI * 0.5 },
   { id: 'roller_coaster', label: 'Американські гірки «Kyiv Loop»', position: [-291.5, 0.1, -809.0], yaw: Math.PI * 0.5 },
   { id: 'night_club', label: 'Нічний клуб «Поділ Beat»', position: [61.0, 0.08, 44.0], yaw: -Math.PI * 0.5 },
+  { id: 'autodrome_chaika', label: 'Автодром «Чайка» · Дрифт-трек', position: [-453.0, 0.15, -80.0], yaw: Math.PI * 0.5 },
+  { id: 'rusanivka', label: 'Русанівка · Київська Венеція', position: [500.0, 0.25, -400.0], yaw: -Math.PI * 0.5 },
+  { id: 'chornobyl', label: 'Чорнобильська зона · Прип’ять', position: [-458.0, 0.15, 468.0], yaw: Math.PI * 0.5 },
+  { id: 'metro_chornobyl', label: 'Метро Чорнобиль (Спецлінія)', position: [-458.0, 0.25, 427.0], yaw: 0 },
 ];
 
 const NEW_METRO_STATIONS: Array<{
@@ -1059,6 +1063,33 @@ export function getZoneInfo(
   if (x >= 33.4 && x <= 48.2 && z >= -86.2 && z <= -73.8 && y < 6) {
     return {
       name: 'Вертодром «Київ Sky» · Набережна',
+      elevation,
+      atWork: false,
+      inInterior: false,
+      onBankRooftop: false,
+    };
+  }
+  if (x >= -584 && x <= -426 && z >= -168 && z <= 8) {
+    return {
+      name: 'Автодром «Чайка» · Дрифт & Гоночний трек',
+      elevation,
+      atWork: false,
+      inInterior: false,
+      onBankRooftop: false,
+    };
+  }
+  if (x >= 472 && x <= 620 && z >= -480 && z <= -320) {
+    return {
+      name: 'Русанівка · «Київська Венеція»',
+      elevation,
+      atWork: false,
+      inInterior: false,
+      onBankRooftop: false,
+    };
+  }
+  if (x >= -588 && x <= -428 && z >= 388 && z <= 548) {
+    return {
+      name: Math.hypot(x + 458, z - 418) < 12 ? 'Метро Чорнобиль · Спецлінія' : 'Зона ЧАЕС · Прип’ять',
       elevation,
       atWork: false,
       inInterior: false,

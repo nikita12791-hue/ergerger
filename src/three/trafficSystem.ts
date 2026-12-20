@@ -2797,9 +2797,11 @@ export function createKyivPopulation(
           const sx = c.isBus ? 1.15 : c.isPlow ? 1.08 : 1.0;
           const sy = c.isBus ? 2.25 : c.isPlow ? 1.55 : 1.0;
           const sz = c.isBus ? 1.52 : c.isPlow ? 1.15 : 1.0;
-          // dirX/dirZ already point forward in world space; heading = atan2(-dirX, -dirZ) -> cosH=-dirZ, sinH=-dirX
-          const cosH = -dirZ;
-          const sinH = -dirX;
+          // Normalize dirX/dirZ because quadratic Bezier corner tangents are scaled by ~2*cornerRadius (causing giant proxy cars!)
+          const dLenSq = dirX * dirX + dirZ * dirZ;
+          const invDLen = dLenSq > 1e-6 ? 1 / Math.sqrt(dLenSq) : 1;
+          const cosH = dLenSq > 1e-6 ? -dirZ * invDLen : 1;
+          const sinH = dLenSq > 1e-6 ? -dirX * invDLen : 0;
           setProxyMatrixY(farCarBodyInst, i, c.x, cy + (c.isBus ? 1.05 : 0.62), c.z, cosH, sinH, sx, sy, sz);
           if (c.isBus) {
             farCarCabInst.setMatrixAt(i, _hiddenInstMat);
@@ -2855,9 +2857,14 @@ export function createKyivPopulation(
           fx = -Math.sin(p.heading);
           fz = -Math.cos(p.heading);
         } else {
-          const invLen = distSqWp > 1e-6 ? 1 / Math.sqrt(distSqWp) : 0;
-          fx = dx * invLen;
-          fz = dz * invLen;
+          if (distSqWp > 1e-6) {
+            const invLen = 1 / Math.sqrt(distSqWp);
+            fx = dx * invLen;
+            fz = dz * invLen;
+          } else {
+            fx = 0;
+            fz = -1;
+          }
         }
         p.x += fx * p.speed * dt;
         p.z += fz * p.speed * dt;

@@ -231,6 +231,8 @@ const _morningSky = new THREE.Color(0xbfd4ea);
 const _duskSky = new THREE.Color(0x6178a3);
 const _daySky = new THREE.Color(0xb4cde3);
 const _nightSky = new THREE.Color(0x060b18);
+const _czFogDay = new THREE.Color(0x526455);
+const _czFogNight = new THREE.Color(0x1b2b20);
 const _currentSky = new THREE.Color(0xb4cde3);
 const _duskKeyColor = new THREE.Color(0xffc994);
 const _dayKeyColor = new THREE.Color(0xfff1dc);
@@ -778,6 +780,7 @@ export function KyivViewport({
         'KyivInteractiveExtras',
         'KyivLivingCityUpgrade',
         'NightClubAndLivingEvents',
+        'KyivExpansion3',
       ],
       alwaysVisibleTileRoots: ['KyivTerrain'],
       tileSize: isMobileDevice ? 520 : 460,
@@ -1134,10 +1137,23 @@ export function KyivViewport({
       { id: 'tv_tower', label: 'Київська Телевежа', x: -175, z: 355 },
       { id: 'airport_zhuliany', label: 'Аеропорт Жуляни (IEV)', x: -288, z: -270 },
       { id: 'airport_boryspil', label: 'Аеродром Бориспіль (KBP)', x: 294, z: 186 },
+      { id: 'autodrome_chaika', label: 'Автодром «Чайка»', x: -453, z: -80 },
+      { id: 'rusanivka', label: 'Русанівка · «Київська Венеція»', x: 545, z: -400 },
+      { id: 'chornobyl', label: 'Зона ЧАЕС · Прип’ять', x: -508, z: 468 },
     ];
     let stampedIds: Set<string> = new Set();
     let mailedStampCount = 0;
     let iceBestLapSec: number | null = null;
+    let chaikaBestLapSec: number | null = null;
+    let chaikaRaceActive = false;
+    let chaikaCheckpoint = 0;
+    let chaikaLapSec = 0;
+    const CHAIKA_CHECKPOINTS: [number, number][] = [
+      [-505, -16],
+      [-557, -80],
+      [-505, -144],
+      [-453, -80],
+    ];
     try {
       const savedStamps = localStorage.getItem('kyiv_stamps_v1');
       if (savedStamps) stampedIds = new Set(JSON.parse(savedStamps) as string[]);
@@ -1145,6 +1161,8 @@ export function KyivViewport({
       if (savedMailed) mailedStampCount = Number(savedMailed) || 0;
       const savedBest = localStorage.getItem('kyiv_ice_best_v1');
       if (savedBest) iceBestLapSec = Number(savedBest) || null;
+      const savedChaika = localStorage.getItem('kyiv_chaika_best_v1');
+      if (savedChaika) chaikaBestLapSec = Number(savedChaika) || null;
     } catch {
       // Ignore storage errors
     }
@@ -5147,6 +5165,56 @@ export function KyivViewport({
         }
       }
 
+      // 0G2. Autodrome Chaika playable lap timer (start automatically on Start/Finish gantry!)
+      {
+        const cx = isDrivingCar ? car.position.x : playerPos.x;
+        const cz = isDrivingCar ? car.position.z : playerPos.z;
+        if (!chaikaRaceActive) {
+          if (Math.abs(cx + 453) < 11 && Math.abs(cz + 80) < 5.5 && (isDrivingCar || Math.hypot(cx + 453, cz + 80) < 6.5)) {
+            chaikaRaceActive = true;
+            chaikaCheckpoint = 0;
+            chaikaLapSec = 0;
+            kyivAudio.playRaceBeep(false);
+            showToast('Автодром «Чайка»: коло почато! Пройдіть 3 чекпоінти та фініш.', 3.0);
+          }
+        } else {
+          chaikaLapSec += dt;
+          if (Math.hypot(cx + 505, cz + 80) > 135) {
+            chaikaRaceActive = false;
+            chaikaLapSec = 0;
+          } else {
+            const [cpx, cpz] = CHAIKA_CHECKPOINTS[chaikaCheckpoint];
+            if (Math.hypot(cx - cpx, cz - cpz) < 14.5) {
+              chaikaCheckpoint += 1;
+              if (chaikaCheckpoint >= CHAIKA_CHECKPOINTS.length) {
+                chaikaRaceActive = false;
+                const lapTime = Number(chaikaLapSec.toFixed(1));
+                const isNewRecord = chaikaBestLapSec === null || lapTime < chaikaBestLapSec;
+                if (isNewRecord) {
+                  chaikaBestLapSec = lapTime;
+                  try {
+                    localStorage.setItem('kyiv_chaika_best_v1', String(lapTime));
+                  } catch {
+                    // ignore
+                  }
+                }
+                const reward = isNewRecord ? 700 : 350;
+                money += reward;
+                kyivAudio.playRaceBeep(true);
+                showToast(
+                  `«Чайка» фініш: ${lapTime} сек${isNewRecord ? ' (НОВИЙ РЕКОРД!)' : ''}! (+${reward} ₴)`,
+                  4.8,
+                );
+                chaikaLapSec = 0;
+              } else {
+                kyivAudio.playRaceBeep(false);
+                showToast(`«Чайка» чекпоінт ${chaikaCheckpoint}/3 (${chaikaLapSec.toFixed(1)} с)`, 1.6);
+              }
+            }
+          }
+        }
+      }
+
       for (let i = 0; i < STAMP_ZONES.length; i++) {
         const sz = STAMP_ZONES[i];
         if (stampedIds.has(sz.id)) continue;
@@ -5292,11 +5360,16 @@ export function KyivViewport({
               : Math.max(0.00025, baseFog * (1 - altitudeRefY / 145))
             : baseFog) * fogScale;
       if (scene.fog instanceof THREE.FogExp2) {
+        const inChornobyl = playerPos.x < -418 && playerPos.z > 372;
+        if (inChornobyl) {
+          _currentSky.lerp(tod === 'night' ? _czFogNight : _czFogDay, 1 - Math.exp(-1.8 * dt));
+        }
         scene.fog.color.copy(_currentSky);
+        const zoneFog = inChornobyl ? Math.max(targetFog, 0.0085) : targetFog;
         scene.fog.density = THREE.MathUtils.damp(
           scene.fog.density,
-          targetFog,
-          3.5,
+          zoneFog,
+          2.6,
           dt,
         );
       }

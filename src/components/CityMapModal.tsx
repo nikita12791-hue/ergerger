@@ -49,7 +49,8 @@ export function categorizeLandmark(id: LocationId): Exclude<LandmarkCategory, 'a
     id === 'metro_troieshchyna' ||
     id === 'metro_art_zavod' ||
     id === 'metro_demiivska' ||
-    id === 'metro_vasylkivska'
+    id === 'metro_vasylkivska' ||
+    id === 'metro_chornobyl'
   ) {
     return 'metro';
   }
@@ -107,7 +108,10 @@ export function categorizeLandmark(id: LocationId): Exclude<LandmarkCategory, 'a
     id === 'comfort_town' ||
     id === 'respublika_park' ||
     id === 'roller_coaster' ||
-    id === 'night_club'
+    id === 'night_club' ||
+    id === 'autodrome_chaika' ||
+    id === 'rusanivka' ||
+    id === 'chornobyl'
   ) {
     return 'new_kyiv';
   }
@@ -206,9 +210,9 @@ const METRO_ANCHORS: Record<string, [number, number]> = {
   vasylkivska: [-62, -784],
 };
 
-// Map SVG projection (world x: -435..535 -> 0..560, z: -900..840 -> 0..560)
-const MIN_X = -435;
-const MAX_X = 535;
+// Map SVG projection (world x: -610..635 -> 0..560, z: -900..840 -> 0..560)
+const MIN_X = -610;
+const MAX_X = 635;
 const MIN_Z = -900;
 const MAX_Z = 840;
 const SVG_W = 560;

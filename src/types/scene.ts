@@ -132,7 +132,11 @@ export type LocationId =
   | 'comfort_town'
   | 'respublika_park'
   | 'roller_coaster'
-  | 'night_club';
+  | 'night_club'
+  | 'autodrome_chaika'
+  | 'rusanivka'
+  | 'chornobyl'
+  | 'metro_chornobyl';
 
 export type SkiGearMode = 'none' | 'snowboard' | 'ski';
 export type PlaneFlightStage =

@@ -257,6 +257,32 @@ export function MetroMapModal({
               );
             })}
           </div>
+          <div className="mt-4 rounded-xl border border-amber-400/50 bg-amber-950/35 p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-amber-400 text-slate-950 font-black text-sm flex items-center justify-center shrink-0">
+                М
+              </div>
+              <div>
+                <div className="text-sm font-bold text-amber-300">
+                  Спецлінія: Чорнобиль · Прип’ять
+                </div>
+                <div className="text-xs text-amber-100/80">
+                  Окраїна північного заходу · Колесо огляду · Саркофаг · Радіаційний туман
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onTeleportStation('metro_chornobyl');
+                onClose();
+              }}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold cursor-pointer"
+            >
+              <MapPin className="w-3.5 h-3.5" />
+              <span>На станцію «Чорнобиль»</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
