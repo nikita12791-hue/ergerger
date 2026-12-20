@@ -222,8 +222,8 @@ export function buildKyivExtraPlaces(params: ExtraPlacesParams): ExtraPlacesHand
     color: 0xffffff,
     emissive: 0x075985,
     emissiveIntensity: 0.32,
-    roughness: 0.18,
-    metalness: 0.38,
+    roughness: 0.24,
+    metalness: 0.12,
     side: THREE.DoubleSide,
   });
   const approachWaterMat = makeMat({
@@ -233,8 +233,8 @@ export function buildKyivExtraPlaces(params: ExtraPlacesParams): ExtraPlacesHand
     color: 0xffffff,
     emissive: 0x075985,
     emissiveIntensity: 0.3,
-    roughness: 0.18,
-    metalness: 0.38,
+    roughness: 0.24,
+    metalness: 0.12,
     side: THREE.DoubleSide,
   });
   const poolWaterMat = makeMat({
@@ -244,8 +244,8 @@ export function buildKyivExtraPlaces(params: ExtraPlacesParams): ExtraPlacesHand
     color: 0xffffff,
     emissive: 0x0284c7,
     emissiveIntensity: 0.34,
-    roughness: 0.14,
-    metalness: 0.36,
+    roughness: 0.2,
+    metalness: 0.12,
     side: THREE.DoubleSide,
   });
   const foamMat = makeMat({

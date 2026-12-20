@@ -547,14 +547,14 @@ export function createKyivTextures(maxAnisotropy: number, textureScale = 1.0): K
   // 6. Frozen Dnieper River ice & dark water
   const riverIce = track((() => {
     const [c, ctx] = createCanvas(512, 512);
-    ctx.fillStyle = '#1b3148';
+    ctx.fillStyle = '#2b6ca2';
     ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 75; i++) {
+    for (let i = 0; i < 85; i++) {
       const x = Math.random() * 512;
       const y = Math.random() * 512;
       const w = 30 + Math.random() * 90;
       const h = 12 + Math.random() * 40;
-      ctx.fillStyle = `rgba(202, 224, 242, ${0.2 + Math.random() * 0.36})`;
+      ctx.fillStyle = `rgba(202, 232, 250, ${0.18 + Math.random() * 0.32})`;
       ctx.fillRect(x, y, w, h);
     }
     return configureColorTexture(c, maxAnisotropy, 6, 10);

@@ -200,6 +200,10 @@ export function MinimapRadar({
     drawWorldPoly([[-370, -380], [-346, -380], [-346, -155], [-370, -155]], '#475569');
     drawWorldPoly([[274, 55], [405, 55], [405, 320], [274, 320]], '#202b3d');
     drawWorldPoly([[348, 70], [372, 70], [372, 295], [348, 295]], '#475569');
+    drawWorldPoly([[-583, -167], [-427, -167], [-427, 7], [-583, 7]], '#283244');
+    drawWorldPoly([[473, -477], [617, -477], [617, -323], [473, -323]], '#134e78');
+    drawWorldPoly([[508, -440], [582, -440], [582, -360], [508, -360]], '#1e4234');
+    drawWorldPoly([[-586, 389], [-430, 389], [-430, 547], [-586, 547]], '#344235');
 
     // Street Network
     ctx.strokeStyle = '#3c4c63';
@@ -407,6 +411,10 @@ export function MinimapRadar({
     drawBadge(262, 232.6, 'М', '#38bdf8', '#0f172a');
     drawBadge(-76, -96.5, 'Трл', '#10b981');
     drawBadge(-74.5, 22, 'Лж', '#38bdf8', '#0f172a');
+    drawBadge(-505, -80, 'Чк', '#dc2626');
+    drawBadge(545, -400, 'Рс', '#0ea5e9');
+    drawBadge(-508, 468, 'ЧА', '#84cc16', '#0f172a');
+    drawBadge(-458, 418, 'М', '#eab308', '#0f172a');
 
     // Car Blip
     const [cx, cy] = toRadar(carX, carZ);

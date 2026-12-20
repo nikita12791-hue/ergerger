@@ -210,9 +210,9 @@ const METRO_ANCHORS: Record<string, [number, number]> = {
   vasylkivska: [-62, -784],
 };
 
-// Map SVG projection (world x: -610..635 -> 0..560, z: -900..840 -> 0..560)
-const MIN_X = -610;
-const MAX_X = 635;
+// Map SVG projection (world x: -625..650 -> 0..560, z: -900..840 -> 0..560)
+const MIN_X = -625;
+const MAX_X = 650;
 const MIN_Z = -900;
 const MAX_Z = 840;
 const SVG_W = 560;
@@ -395,6 +395,14 @@ export function CityMapModal({
               {renderRect(-236, 292, -232, 428, '#f59e0b', 1)}
               {/* Closed JK «Веселка» (5 colored towers) */}
               {renderRect(-172, -852, -80, -760, '#581c87', 6)}
+              {/* Autodrome Chaika, Rusanivka Venice & Chornobyl Zone */}
+              {renderRect(-583, -167, -427, 7, '#283244', 12)}
+              {renderRect(-556, -142, -454, -18, '#475569', 26)}
+              {renderRect(-538, -118, -472, -42, '#1f2937', 16)}
+              {renderRect(473, -477, 617, -323, '#134e78', 8)}
+              {renderRect(508, -440, 582, -360, '#1e4234', 10)}
+              {renderRect(-586, 389, -430, 547, '#344235', 8)}
+              {renderRect(-562, 412, -528, 452, '#475569', 6)}
 
               {/* District Labels */}
               <text x={toSvg(115, -360)[0]} y={toSvg(115, -360)[1]} fill="#38bdf8" fontSize="11" opacity="0.55" fontWeight="700">ДНІПРО</text>
@@ -426,6 +434,9 @@ export function CityMapModal({
               <text x={toSvg(-92, 220)[0]} y={toSvg(-92, 220)[1]} fill="#bae6fd" fontSize="7.4" textAnchor="middle" fontWeight="700">Житній</text>
               <text x={toSvg(-238, 354)[0]} y={toSvg(-238, 354)[1]} fill="#fbbf24" fontSize="7.2" textAnchor="end" fontWeight="700">Трамвай 12</text>
               <text x={toSvg(-126, -806)[0]} y={toSvg(-126, -806)[1]} fill="#e9d5ff" fontSize="7.4" textAnchor="middle" fontWeight="700">ЖК Веселка</text>
+              <text x={toSvg(-505, -80)[0]} y={toSvg(-505, -80)[1]} fill="#f87171" fontSize="9.2" textAnchor="middle" fontWeight="700">Чайка</text>
+              <text x={toSvg(545, -400)[0]} y={toSvg(545, -400)[1]} fill="#7dd3fc" fontSize="9.2" textAnchor="middle" fontWeight="700">Русанівка</text>
+              <text x={toSvg(-508, 492)[0]} y={toSvg(-508, 492)[1]} fill="#a3e635" fontSize="9" textAnchor="middle" fontWeight="700">Чорнобиль</text>
 
               {/* Main Roads */}
               <g stroke="#3c4c63" strokeWidth="3.2" strokeLinecap="round">
@@ -447,6 +458,9 @@ export function CityMapModal({
                     [33, 5, 149, 5],
                     [184, 145, 184, 176],
                     [224, 186, 294, 186],
+                    [-428, -80, -356, -80],
+                    [446, -400, 475, -400],
+                    [-434, 446, -214, 446],
                   ];
                   return roads.map(([x1, z1, x2, z2], idx) => {
                     const [rax, ray] = toSvg(x1, z1);
@@ -465,6 +479,26 @@ export function CityMapModal({
                 strokeDasharray="4 3"
                 opacity="0.78"
               />
+              {/* Special Amber Metro Spur to Chornobyl */}
+              {(() => {
+                const [s1x, s1y] = toSvg(-92, 334);
+                const [s2x, s2y] = toSvg(-458, 418);
+                return (
+                  <g>
+                    <line
+                      x1={s1x}
+                      y1={s1y}
+                      x2={s2x}
+                      y2={s2y}
+                      stroke="#eab308"
+                      strokeWidth="2"
+                      strokeDasharray="4 3"
+                      opacity="0.82"
+                    />
+                    <circle cx={s2x} cy={s2y} r="4.4" fill="#ca8a04" stroke="#fef08a" strokeWidth="1.2" />
+                  </g>
+                );
+              })()}
               {UNIFIED_METRO_LOOP_ORDER.map((id) => {
                 const [mx, mz] = METRO_ANCHORS[id] ?? [0, 0];
                 const [sx, sy] = toSvg(mx, mz);

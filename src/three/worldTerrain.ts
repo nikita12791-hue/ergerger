@@ -145,9 +145,9 @@ export const LANDMARKS: LandmarkPoint[] = [
   { id: 'roller_coaster', label: 'Американські гірки «Kyiv Loop»', position: [-291.5, 0.1, -809.0], yaw: Math.PI * 0.5 },
   { id: 'night_club', label: 'Нічний клуб «Поділ Beat»', position: [61.0, 0.08, 44.0], yaw: -Math.PI * 0.5 },
   { id: 'autodrome_chaika', label: 'Автодром «Чайка» · Дрифт-трек', position: [-453.0, 0.15, -80.0], yaw: Math.PI * 0.5 },
-  { id: 'rusanivka', label: 'Русанівка · Київська Венеція', position: [500.0, 0.25, -400.0], yaw: -Math.PI * 0.5 },
-  { id: 'chornobyl', label: 'Чорнобильська зона · Прип’ять', position: [-458.0, 0.15, 468.0], yaw: Math.PI * 0.5 },
-  { id: 'metro_chornobyl', label: 'Метро Чорнобиль (Спецлінія)', position: [-458.0, 0.25, 427.0], yaw: 0 },
+  { id: 'rusanivka', label: 'Русанівка · Київська Венеція', position: [482.0, 0.36, -400.0], yaw: -Math.PI * 0.5 },
+  { id: 'chornobyl', label: 'Чорнобильська зона · Прип’ять', position: [-458.0, 0.12, 468.0], yaw: Math.PI * 0.5 },
+  { id: 'metro_chornobyl', label: 'Метро Чорнобиль (Спецлінія)', position: [-458.0, 0.12, 427.0], yaw: 0 },
 ];
 
 const NEW_METRO_STATIONS: Array<{
@@ -1027,6 +1027,18 @@ export function groundHeightAt(x: number, z: number, currentY = 0): number {
   if (currentY < 10.0 && x >= 416.0 && x <= 540.0 && z >= 216.0 && z <= 326.0) return 0.22; // Art-Zavod Platforma
   if (currentY < 10.0 && x >= 292.0 && x <= 486.0 && z >= -638.0 && z <= -508.0) return 0.22; // TEC-5 Vydubychi + ЖК «Видубицький»
   if (currentY < 10.0 && x >= 146.0 && x <= 240.0 && z >= 262.0 && z <= 358.0) return 0; // Muromets X-Park
+  if (currentY < 10.0 && x >= -590.0 && x <= -350.0 && z >= -172.0 && z <= 14.0) return 0.08; // Autodrome Chaika + road east
+  if (currentY < 10.0 && x >= -592.0 && x <= -210.0 && z >= 384.0 && z <= 554.0) return 0.08; // Chornobyl Zone, Metro & approach east
+  if (currentY < 10.0 && x >= 442.0 && x <= 624.0 && z >= -482.0 && z <= -318.0) {
+    // Rusanivka «Kyiv Venice» canals, bridges, central island & outer promenade
+    if (x < 473.0) return 0.14; // West connecting road
+    const onWEBridge = Math.abs(z + 400.0) <= 3.6 && ((x >= 487.0 && x <= 513.0) || (x >= 577.0 && x <= 603.0));
+    const onNSBridge = Math.abs(x - 545.0) <= 3.6 && ((z >= -364.0 && z <= -338.0) || (z >= -462.0 && z <= -436.0));
+    if (onWEBridge || onNSBridge) return 1.32;
+    if (x >= 511.0 && x <= 579.0 && z >= -439.0 && z <= -361.0) return 0.42; // Central island
+    if (x <= 489.0 || x >= 601.0 || z <= -461.0 || z >= -339.0) return 0.34; // Outer promenade rim
+    return 0.105; // Canal water level
+  }
 
   if (z >= 50 || z <= -40) {
     if (x >= -84) return 0;
@@ -2107,7 +2119,19 @@ export function resolvePlayerCollisions(
     const onPodilBridgeAndTroCar =
       (x >= 28.0 && x <= 250.0 && z >= 359.5 && z <= 376.5) ||
       (x >= 246.0 && x <= 518.0 && z >= 334.0 && z <= 586.0);
-    if (onPodilBridgeAndTroCar) {
+    const onChaikaCar = x >= -585.0 && x <= -355.0 && z >= -168.0 && z <= 8.0;
+    const onRusanivkaCar = x >= 444.0 && x <= 622.0 && z >= -480.0 && z <= -320.0;
+    const onChornobylCar = x >= -588.0 && x <= -212.0 && z >= 388.0 && z <= 550.0;
+    if (onChaikaCar) {
+      x = THREE.MathUtils.clamp(x, -583.0, -356.0);
+      z = THREE.MathUtils.clamp(z, -166.0, 6.0);
+    } else if (onRusanivkaCar) {
+      x = THREE.MathUtils.clamp(x, 445.0, 620.0);
+      z = THREE.MathUtils.clamp(z, -478.0, -322.0);
+    } else if (onChornobylCar) {
+      x = THREE.MathUtils.clamp(x, -586.0, -214.0);
+      z = THREE.MathUtils.clamp(z, 390.0, 548.0);
+    } else if (onPodilBridgeAndTroCar) {
       if (x < 246.0) {
         x = THREE.MathUtils.clamp(x, 28.0, 250.0);
         z = THREE.MathUtils.clamp(z, 360.5, 375.5);
@@ -2357,6 +2381,9 @@ export function resolvePlayerCollisions(
       (x >= -150.0 && x <= 20.0 && z >= 332.0 && z <= 446.0);
     const onCircusWalk =
       (x >= -360.0 && x <= -170.0 && z >= -130.0 && z <= 16.0);
+    const onChaikaWalk = x >= -586.0 && x <= -355.0 && z >= -170.0 && z <= 12.0;
+    const onRusanivkaWalk = x >= 442.0 && x <= 624.0 && z >= -482.0 && z <= -318.0;
+    const onChornobylWalk = x >= -590.0 && x <= -210.0 && z >= 386.0 && z <= 552.0;
 
     if (
       onObolonWalk ||
@@ -2394,7 +2421,10 @@ export function resolvePlayerCollisions(
       onPushchaTramWalk ||
       onRainbowJkWalk ||
       onPochainaWalk ||
-      onCircusWalk
+      onCircusWalk ||
+      onChaikaWalk ||
+      onRusanivkaWalk ||
+      onChornobylWalk
     ) {
       // Allow free walking inside all Kyiv expansion districts & bridges
     } else if (onTvTowerUpperDeck) {
@@ -3166,9 +3196,11 @@ export function buildWorldTerrain(
   const southRiverIceMat = track(
     new THREE.MeshStandardMaterial({
       map: textures.riverIce,
-      color: 0x264362,
-      roughness: 0.25,
-      metalness: 0.35,
+      color: 0xaad8ff,
+      emissive: 0x0e4f82,
+      emissiveIntensity: 0.28,
+      roughness: 0.28,
+      metalness: 0.12,
     }),
   );
   const southRiverIce = new THREE.Mesh(track(new THREE.PlaneGeometry(110, 320)), southRiverIceMat);
@@ -3656,9 +3688,9 @@ export function buildWorldTerrain(
   // 5. Frozen Dnieper River (Translucent over deep riverbed so submerged M1 metro tunnel is visible beneath the ice!)
   const riverBedMat = track(
     new THREE.MeshStandardMaterial({
-      color: 0x0b1628,
+      color: 0x0e2f4f,
       roughness: 0.95,
-      metalness: 0.05,
+      metalness: 0.04,
     }),
   );
   const riverBedMesh = new THREE.Mesh(
@@ -3672,11 +3704,13 @@ export function buildWorldTerrain(
   const waterMat = track(
     new THREE.MeshStandardMaterial({
       map: textures.riverIce,
-      color: 0x264362,
-      roughness: 0.2,
-      metalness: 0.4,
+      color: 0xaad8ff,
+      emissive: 0x0e4f82,
+      emissiveIntensity: 0.28,
+      roughness: 0.26,
+      metalness: 0.12,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.80,
     }),
   );
   const waterMesh = new THREE.Mesh(

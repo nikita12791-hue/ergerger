@@ -231,8 +231,6 @@ const _morningSky = new THREE.Color(0xbfd4ea);
 const _duskSky = new THREE.Color(0x6178a3);
 const _daySky = new THREE.Color(0xb4cde3);
 const _nightSky = new THREE.Color(0x060b18);
-const _czFogDay = new THREE.Color(0x526455);
-const _czFogNight = new THREE.Color(0x1b2b20);
 const _currentSky = new THREE.Color(0xb4cde3);
 const _duskKeyColor = new THREE.Color(0xffc994);
 const _dayKeyColor = new THREE.Color(0xfff1dc);
@@ -5299,8 +5297,8 @@ export function KyivViewport({
         const turn = (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0);
         const up = (keys['Space'] || keys['KeyQ'] ? 1 : 0) - (keys['ShiftLeft'] || keys['ShiftRight'] || keys['KeyZ'] ? 1 : 0);
         balloonYaw += turn * 1.1 * dt;
-        balloonX = THREE.MathUtils.clamp(balloonX - Math.sin(balloonYaw) * fwd * 14.0 * dt, -560, 560);
-        balloonZ = THREE.MathUtils.clamp(balloonZ - Math.cos(balloonYaw) * fwd * 14.0 * dt, -960, 680);
+        balloonX = THREE.MathUtils.clamp(balloonX - Math.sin(balloonYaw) * fwd * 14.0 * dt, -640, 660);
+        balloonZ = THREE.MathUtils.clamp(balloonZ - Math.cos(balloonYaw) * fwd * 14.0 * dt, -960, 720);
         const minBalloonY = Math.max(0.25, groundHeightAt(balloonX, balloonZ, balloonY) + 0.25);
         balloonY = THREE.MathUtils.clamp(balloonY + up * 9.0 * dt, minBalloonY, 165.0);
         landmarks.newPlaces.setBalloonTransform(balloonX, balloonY, balloonZ, balloonYaw, up >= 0);
@@ -5360,15 +5358,10 @@ export function KyivViewport({
               : Math.max(0.00025, baseFog * (1 - altitudeRefY / 145))
             : baseFog) * fogScale;
       if (scene.fog instanceof THREE.FogExp2) {
-        const inChornobyl = playerPos.x < -418 && playerPos.z > 372;
-        if (inChornobyl) {
-          _currentSky.lerp(tod === 'night' ? _czFogNight : _czFogDay, 1 - Math.exp(-1.8 * dt));
-        }
         scene.fog.color.copy(_currentSky);
-        const zoneFog = inChornobyl ? Math.max(targetFog, 0.0085) : targetFog;
         scene.fog.density = THREE.MathUtils.damp(
           scene.fog.density,
-          zoneFog,
+          targetFog,
           2.6,
           dt,
         );
@@ -5480,8 +5473,8 @@ export function KyivViewport({
         const fz = -Math.cos(yaw);
         const rx = Math.cos(yaw);
         const rz = -Math.sin(yaw);
-        dronePos.x = THREE.MathUtils.clamp(dronePos.x + (fx * forwardIn + rx * strafeIn) * droneSpeed * dt, -560, 560);
-        dronePos.z = THREE.MathUtils.clamp(dronePos.z + (fz * forwardIn + rz * strafeIn) * droneSpeed * dt, -960, 680);
+        dronePos.x = THREE.MathUtils.clamp(dronePos.x + (fx * forwardIn + rx * strafeIn) * droneSpeed * dt, -640, 660);
+        dronePos.z = THREE.MathUtils.clamp(dronePos.z + (fz * forwardIn + rz * strafeIn) * droneSpeed * dt, -960, 720);
         const minDroneY = groundHeightAt(dronePos.x, dronePos.z, dronePos.y) + 1.5;
         dronePos.y = THREE.MathUtils.clamp(dronePos.y + ascendInput * 18.0 * dt, minDroneY, 240);
         avatar.group.visible = true;

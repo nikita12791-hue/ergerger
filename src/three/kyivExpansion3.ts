@@ -420,37 +420,135 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   const ruGrp = new THREE.Group();
   ruGrp.name = 'RusanivkaVenice';
 
-  // Water canal basin
+  const cloneTiledTex = (base: THREE.CanvasTexture, rx: number, ry: number): THREE.CanvasTexture => {
+    const t = track(base.clone());
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx, ry);
+    t.needsUpdate = true;
+    return t;
+  };
+
+  // Rippled animated canal water CanvasTexture (scrolling inside update())
+  const ruWaterTex = track(
+    (() => {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#156599';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 65; i++) {
+          const x = (i * 73) % 256;
+          const y = (i * 41) % 256;
+          const w = 22 + (i % 4) * 14;
+          const h = 4 + (i % 3) * 3;
+          ctx.fillStyle = i % 3 === 0 ? 'rgba(186,230,253,0.34)' : 'rgba(56,189,248,0.22)';
+          ctx.fillRect(x, y, w, h);
+        }
+        for (let i = 0; i < 28; i++) {
+          const x = (i * 97 + 15) % 256;
+          const y = (i * 59 + 11) % 256;
+          ctx.strokeStyle = 'rgba(224,242,254,0.28)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(x, y, 8 + (i % 5) * 4, 0.2, 1.8);
+          ctx.stroke();
+        }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(6, 6);
+      return t;
+    })(),
+  );
+
+  // Water canal basin (rippled turquoise-blue water, bright on all quality tiers)
   const canalWaterMat = track(
-    new THREE.MeshBasicMaterial({ color: 0x0e4d7a }),
+    new THREE.MeshLambertMaterial({
+      map: ruWaterTex,
+      color: 0xaadfff,
+      emissive: 0x0c4a78,
+      emissiveIntensity: 0.34,
+    }),
   );
   const canalBasin = new THREE.Mesh(track(new THREE.BoxGeometry(144, 0.65, 154)), canalWaterMat);
   canalBasin.position.set(ruX, -0.22, ruZ);
   ruGrp.add(canalBasin);
 
-  // Outer waterfront promenade frame (4 strips surrounding the canal ring)
+  // Outer waterfront promenade frame (trimmed N/S strips so zero corner Z-fighting!)
   const rimThick = 16;
-  const rimMat = track(new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }));
-  const rimN = new THREE.Mesh(track(new THREE.BoxGeometry(144, 0.72, rimThick)), rimMat);
+  const rimCobbleNS = cloneTiledTex(textures.cobblestoneSnow, 14, 2);
+  const rimCobbleWE = cloneTiledTex(textures.cobblestoneSnow, 2, 18);
+  const rimMatNS = track(new THREE.MeshLambertMaterial({ map: rimCobbleNS, color: 0xeaf2fb }));
+  const rimMatWE = track(new THREE.MeshLambertMaterial({ map: rimCobbleWE, color: 0xeaf2fb }));
+  const ruGraniteTexH = cloneTiledTex(textures.graniteWall, 14, 1);
+  const ruGraniteTexV = cloneTiledTex(textures.graniteWall, 1, 14);
+  const ruGraniteMatH = track(new THREE.MeshLambertMaterial({ map: ruGraniteTexH, color: 0xdbe4ef }));
+  const ruGraniteMatV = track(new THREE.MeshLambertMaterial({ map: ruGraniteTexV, color: 0xdbe4ef }));
+
+  const rimN = new THREE.Mesh(track(new THREE.BoxGeometry(144 - rimThick * 2, 0.72, rimThick)), rimMatNS);
   rimN.position.set(ruX, -0.02, ruZ + 77 - rimThick / 2);
-  const rimS = new THREE.Mesh(track(new THREE.BoxGeometry(144, 0.72, rimThick)), rimMat);
+  const rimS = new THREE.Mesh(track(new THREE.BoxGeometry(144 - rimThick * 2, 0.72, rimThick)), rimMatNS);
   rimS.position.set(ruX, -0.02, ruZ - 77 + rimThick / 2);
-  const rimW = new THREE.Mesh(track(new THREE.BoxGeometry(rimThick, 0.72, 154)), rimMat);
+  const rimW = new THREE.Mesh(track(new THREE.BoxGeometry(rimThick, 0.72, 154)), rimMatWE);
   rimW.position.set(ruX - 72 + rimThick / 2, -0.02, ruZ);
-  const rimE = new THREE.Mesh(track(new THREE.BoxGeometry(rimThick, 0.72, 154)), rimMat);
+  const rimE = new THREE.Mesh(track(new THREE.BoxGeometry(rimThick, 0.72, 154)), rimMatWE);
   rimE.position.set(ruX + 72 - rimThick / 2, -0.02, ruZ);
   ruGrp.add(rimN, rimS, rimW, rimE);
+
+  // Granite canal quay copings framing the outer canal walls
+  const qN = new THREE.Mesh(track(new THREE.BoxGeometry(114, 0.8, 1.2)), ruGraniteMatH);
+  qN.position.set(ruX, 0.0, ruZ + 61);
+  const qS = new THREE.Mesh(track(new THREE.BoxGeometry(114, 0.8, 1.2)), ruGraniteMatH);
+  qS.position.set(ruX, 0.0, ruZ - 61);
+  const qW = new THREE.Mesh(track(new THREE.BoxGeometry(1.2, 0.8, 124)), ruGraniteMatV);
+  qW.position.set(ruX - 56, 0.0, ruZ);
+  const qE = new THREE.Mesh(track(new THREE.BoxGeometry(1.2, 0.8, 124)), ruGraniteMatV);
+  qE.position.set(ruX + 56, 0.0, ruZ);
+  ruGrp.add(qN, qS, qW, qE);
 
   // Connecting road straight west from Rusanivka to Osokorky/Pozniaky (x: 448..474)
   const ruRoad = new THREE.Mesh(track(new THREE.BoxGeometry(30, 0.2, 12)), asphaltMat);
   ruRoad.position.set(ruX - 85, 0.04, ruZ);
   ruGrp.add(ruRoad);
 
-  // Central Rusanivka Island (park promenade framed by water!)
-  const island = new THREE.Mesh(track(new THREE.BoxGeometry(68, 0.78, 78)), snowMat);
+  // Central Rusanivka Island (textured snowy turf + granite quay frame + stone cross walkways!)
+  const islandSnowTex = cloneTiledTex(textures.snowGround, 7, 8);
+  const islandMat = track(new THREE.MeshLambertMaterial({ map: islandSnowTex, color: 0xecf4fc }));
+  const island = new THREE.Mesh(track(new THREE.BoxGeometry(68, 0.78, 78)), islandMat);
   island.position.set(ruX, 0.02, ruZ);
   island.receiveShadow = true;
   ruGrp.add(island);
+
+  // Granite island quay curbs
+  const iqN = new THREE.Mesh(track(new THREE.BoxGeometry(69.2, 0.86, 1.2)), ruGraniteMatH);
+  iqN.position.set(ruX, 0.02, ruZ + 39);
+  const iqS = new THREE.Mesh(track(new THREE.BoxGeometry(69.2, 0.86, 1.2)), ruGraniteMatH);
+  iqS.position.set(ruX, 0.02, ruZ - 39);
+  const iqW = new THREE.Mesh(track(new THREE.BoxGeometry(1.2, 0.86, 78)), ruGraniteMatV);
+  iqW.position.set(ruX - 34, 0.02, ruZ);
+  const iqE = new THREE.Mesh(track(new THREE.BoxGeometry(1.2, 0.86, 78)), ruGraniteMatV);
+  iqE.position.set(ruX + 34, 0.02, ruZ);
+  ruGrp.add(iqN, iqS, iqW, iqE);
+
+  // Paved stone cross walkways leading from all 4 bridges to the central gazebo
+  const walkTexWE = cloneTiledTex(textures.cobblestoneSnow, 8, 1.5);
+  const walkTexNS = cloneTiledTex(textures.cobblestoneSnow, 1.5, 9);
+  const walkWE = new THREE.Mesh(
+    track(new THREE.BoxGeometry(67, 0.06, 6.4)),
+    track(new THREE.MeshLambertMaterial({ map: walkTexWE, color: 0xf1f5f9 })),
+  );
+  walkWE.position.set(ruX, 0.43, ruZ);
+  const walkNS = new THREE.Mesh(
+    track(new THREE.BoxGeometry(6.4, 0.06, 77)),
+    track(new THREE.MeshLambertMaterial({ map: walkTexNS, color: 0xf1f5f9 })),
+  );
+  walkNS.position.set(ruX, 0.425, ruZ);
+  ruGrp.add(walkWE, walkNS);
 
   // Welcome sign on West entrance bridge
   const ruSignTex = track(
@@ -466,16 +564,19 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   ruSignBack.rotation.y = -Math.PI / 2;
   ruGrp.add(ruSignBack);
 
-  // 4 Ornate Arched Pedestrian Bridges crossing the canal (W, E, N, S)
+  // 4 Ornate Arched Pedestrian Bridges crossing the canal (W, E, N, S) with cobblestone decks
+  const bridgeDeckTex = cloneTiledTex(textures.cobblestoneSnow, 5, 1.5);
+  const bridgeDeckMat = track(new THREE.MeshLambertMaterial({ map: bridgeDeckTex, color: 0xeaf2fb }));
+  const bridgeStoneMat = track(new THREE.MeshLambertMaterial({ map: ruGraniteTexH, color: 0xf1f5f9 }));
   const buildCanalBridge = (bx: number, bz: number, rotateY: number, span: number) => {
     const bg = new THREE.Group();
-    const deck = new THREE.Mesh(track(new THREE.BoxGeometry(span, 0.55, 6.4)), whiteMat);
+    const deck = new THREE.Mesh(track(new THREE.BoxGeometry(span, 0.55, 6.4)), bridgeDeckMat);
     deck.position.y = 1.05;
     bg.add(deck);
-    const archGeo = track(new THREE.TorusGeometry(span * 0.44, 0.34, 8, 22, Math.PI));
-    const archL = new THREE.Mesh(archGeo, whiteMat);
+    const archGeo = track(new THREE.TorusGeometry(span * 0.44, 0.36, 8, 22, Math.PI));
+    const archL = new THREE.Mesh(archGeo, bridgeStoneMat);
     archL.position.set(0, 0.9, 3.0);
-    const archR = new THREE.Mesh(archGeo, whiteMat);
+    const archR = new THREE.Mesh(archGeo, bridgeStoneMat);
     archR.position.set(0, 0.9, -3.0);
     const railGlowL = new THREE.Mesh(track(new THREE.BoxGeometry(span - 0.6, 0.16, 0.16)), warmGlowMat);
     railGlowL.position.set(0, 2.05, 3.05);
@@ -517,7 +618,7 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   const fHaloGeo = track(new THREE.CircleGeometry(7.2, 24).rotateX(-Math.PI / 2));
   fCoords.forEach(([fx, fz], idx) => {
     const fMat = fountainColorMats[idx];
-    const base = new THREE.Mesh(track(new THREE.CylinderGeometry(2.6, 3.0, 0.9, 12)), concreteMat);
+    const base = new THREE.Mesh(track(new THREE.CylinderGeometry(2.6, 3.0, 0.9, 12)), ruGraniteMatH);
     base.position.set(fx, 0.1, fz);
     const core = new THREE.Mesh(fCoreGeo, fMat);
     core.position.set(fx, 6.2, fz);
@@ -534,8 +635,14 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
     fountains.push({ core, ring, halo, phase: idx * 1.6 });
   });
 
-  // Colorful Rusanivka / Pozniaky waterfront high-rise towers framing outer banks
-  const towerColors = [0xdbeafe, 0xfef3c7, 0xfce7f3, 0xd1fae5, 0xe0e7ff, 0xfed7aa];
+  // Textured Rusanivka / Pozniaky waterfront high-rise towers using Kyiv architectural facades
+  const towerFacadeLibrary = [
+    { tex: cloneTiledTex(textures.facadeCream, 1.5, 2.5), tint: 0xffffff },
+    { tex: cloneTiledTex(textures.facadeOchre, 1.5, 2.5), tint: 0xfff8eb },
+    { tex: cloneTiledTex(textures.facadeSage, 1.5, 2.5), tint: 0xf1fdfa },
+    { tex: cloneTiledTex(textures.facadeBankGlass, 2, 3), tint: 0xdbeafe },
+    { tex: cloneTiledTex(textures.facadeBrick, 1.5, 2.5), tint: 0xffe4d6 },
+  ];
   const towerSpots: [number, number, number, number, number][] = [
     [ruX - 64, ruZ - 54, 14, 14, 34],
     [ruX - 64, ruZ + 52, 14, 14, 28],
@@ -548,21 +655,22 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
     [ruX + 26, ruZ - 69, 18, 12, 29],
   ];
   towerSpots.forEach(([tx, tz, sx, sz, h], idx) => {
+    const facade = towerFacadeLibrary[idx % towerFacadeLibrary.length];
     const tMat = track(
-      new THREE.MeshLambertMaterial({ color: towerColors[idx % towerColors.length] }),
+      new THREE.MeshLambertMaterial({ map: facade.tex, color: facade.tint }),
     );
     const body = new THREE.Mesh(track(new THREE.BoxGeometry(sx, h, sz)), tMat);
     body.position.set(tx, h / 2, tz);
-    const cap = new THREE.Mesh(track(new THREE.BoxGeometry(sx + 0.6, 1.0, sz + 0.6)), darkConcreteMat);
-    cap.position.set(tx, h + 0.4, tz);
-    const crownGlow = new THREE.Mesh(track(new THREE.BoxGeometry(sx + 0.2, 0.45, sz + 0.2)), idx % 2 === 0 ? cyanGlowMat : warmGlowMat);
+    const cap = new THREE.Mesh(track(new THREE.BoxGeometry(sx + 0.8, 1.1, sz + 0.8)), ruGraniteMatH);
+    cap.position.set(tx, h + 0.45, tz);
+    const crownGlow = new THREE.Mesh(track(new THREE.BoxGeometry(sx + 0.3, 0.45, sz + 0.3)), idx % 2 === 0 ? cyanGlowMat : warmGlowMat);
     crownGlow.position.set(tx, h - 0.5, tz);
     ruGrp.add(body, cap, crownGlow);
     addBoxCollider(tx, tz, sx, sz, h + 1);
   });
 
-  // Glowing warm window strips (instanced) on towers
-  const winInst = new THREE.InstancedMesh(track(new THREE.PlaneGeometry(1.6, 1.9)), warmGlowMat, 144);
+  // Glowing warm window highlights (instanced) on tower canal-facing sides
+  const winInst = new THREE.InstancedMesh(track(new THREE.PlaneGeometry(1.7, 2.0)), warmGlowMat, 144);
   let winIdx = 0;
   for (const [tx, tz, sx, sz, h] of towerSpots) {
     const rows = Math.min(5, Math.floor((h - 6) / 6));
@@ -583,16 +691,23 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   winInst.instanceMatrix.needsUpdate = true;
   ruGrp.add(winInst);
 
-  // Island centerpiece gazebo + snowy pines
-  const gazeboBase = new THREE.Mesh(track(new THREE.CylinderGeometry(5.5, 5.8, 0.6, 10)), whiteMat);
-  gazeboBase.position.set(ruX, 0.6, ruZ);
-  const gazeboRoof = new THREE.Mesh(track(new THREE.ConeGeometry(6.2, 3.2, 10)), cyanGlowMat);
-  gazeboRoof.position.set(ruX, 5.4, ruZ);
-  ruGrp.add(gazeboBase, gazeboRoof);
+  // Island centerpiece gazebo (marble base + copper-teal roof + warm cornice glow) + snowy pines
+  const gazeboFloorMat = track(
+    new THREE.MeshLambertMaterial({ map: cloneTiledTex(textures.marbleFloor, 3, 3), color: 0xf8fafc }),
+  );
+  const gazeboRoofMat = track(new THREE.MeshLambertMaterial({ color: 0x0f766e }));
+  const gazeboBase = new THREE.Mesh(track(new THREE.CylinderGeometry(5.5, 5.8, 0.6, 12)), gazeboFloorMat);
+  gazeboBase.position.set(ruX, 0.65, ruZ);
+  const gazeboRoof = new THREE.Mesh(track(new THREE.ConeGeometry(6.2, 3.2, 12)), gazeboRoofMat);
+  gazeboRoof.position.set(ruX, 5.5, ruZ);
+  const gazeboRing = new THREE.Mesh(track(new THREE.TorusGeometry(5.75, 0.16, 6, 20)), warmGlowMat);
+  gazeboRing.rotation.x = Math.PI / 2;
+  gazeboRing.position.set(ruX, 4.05, ruZ);
+  ruGrp.add(gazeboBase, gazeboRoof, gazeboRing);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
-    const col = new THREE.Mesh(track(new THREE.CylinderGeometry(0.18, 0.22, 3.6, 6)), whiteMat);
-    col.position.set(ruX + Math.cos(a) * 4.5, 2.5, ruZ + Math.sin(a) * 4.5);
+    const col = new THREE.Mesh(track(new THREE.CylinderGeometry(0.2, 0.24, 3.6, 8)), bridgeStoneMat);
+    col.position.set(ruX + Math.cos(a) * 4.5, 2.55, ruZ + Math.sin(a) * 4.5);
     ruGrp.add(col);
   }
   const treeCoords: [number, number][] = [
@@ -880,8 +995,10 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
         }
       }
 
-      // Rusanivka dancing fountains (distance-gated)
+      // Rusanivka dancing fountains + gently rippling canal water (distance-gated)
       if ((playerPos.x - ruX) ** 2 + (playerPos.z - ruZ) ** 2 < 320 * 320) {
+        ruWaterTex.offset.x += dt * 0.035;
+        ruWaterTex.offset.y += dt * 0.022;
         for (let i = 0; i < fountains.length; i++) {
           const f = fountains[i];
           const w = 0.65 + 0.52 * Math.sin(elapsed * 2.2 + f.phase);
