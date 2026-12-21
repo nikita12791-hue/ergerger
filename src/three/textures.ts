@@ -200,17 +200,36 @@ export function createKyivTextures(maxAnisotropy: number, textureScale = 1.0): K
     return tex;
   };
 
-  // 1. Fresh snow texture with subtle wind-blown drift grain
+  // 1. Fresh snow texture with wind-blown drift waves, cool shadow troughs & subtle crystal glints
   const snowGround = track((() => {
     const [c, ctx] = createCanvas(512, 512);
-    ctx.fillStyle = '#e8eff7';
+    ctx.fillStyle = '#dde7f2';
     ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 5000; i++) {
+    // Layered soft wind-swept snow drifts & cool-blue troughs
+    for (let i = 0; i < 42; i++) {
       const x = Math.random() * 512;
       const y = Math.random() * 512;
-      const r = 1 + Math.random() * 3.5;
-      const shade = 222 + Math.floor(Math.random() * 33);
-      ctx.fillStyle = `rgba(${shade}, ${Math.min(255, shade + 4)}, 255, 0.36)`;
+      const rad = 36 + Math.random() * 88;
+      const g = ctx.createRadialGradient(x, y, 4, x, y, rad);
+      if (i % 3 === 0) {
+        g.addColorStop(0, 'rgba(182, 200, 224, 0.34)');
+        g.addColorStop(1, 'rgba(182, 200, 224, 0)');
+      } else {
+        g.addColorStop(0, 'rgba(248, 251, 255, 0.42)');
+        g.addColorStop(1, 'rgba(248, 251, 255, 0)');
+      }
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Fine snow grain & subtle crystalline sparkle flecks
+    for (let i = 0; i < 5500; i++) {
+      const x = Math.random() * 512;
+      const y = Math.random() * 512;
+      const r = 0.8 + Math.random() * 2.8;
+      const shade = 210 + Math.floor(Math.random() * 45);
+      ctx.fillStyle = `rgba(${shade}, ${Math.min(255, shade + 5)}, 255, ${i % 12 === 0 ? 0.58 : 0.30})`;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
@@ -218,13 +237,13 @@ export function createKyivTextures(maxAnisotropy: number, textureScale = 1.0): K
     return configureColorTexture(c, maxAnisotropy, 16, 16);
   })());
 
-  // 2. Snowy Kyiv cobblestone plaza + matching bump heightmap
+  // 2. Weathered Kyiv cobblestone plaza with warm/cool stone variation, recessed mortar & bump map
   const [cobblestoneSnow, cobbleBump] = (() => {
     const [c, ctx] = createCanvas(512, 512);
     const [bc, bctx] = createCanvas(512, 512);
-    ctx.fillStyle = '#8b95a3';
+    ctx.fillStyle = '#5e6673';
     ctx.fillRect(0, 0, 512, 512);
-    bctx.fillStyle = '#404040';
+    bctx.fillStyle = '#2e2e2e';
     bctx.fillRect(0, 0, 512, 512);
 
     const rows = 16;
@@ -237,27 +256,38 @@ export function createKyivTextures(maxAnisotropy: number, textureScale = 1.0): K
       for (let col = -1; col <= cols; col++) {
         const x = col * cellW + offset;
         const y = r * cellH;
-        const tone = 105 + Math.floor(Math.random() * 45);
-        ctx.fillStyle = `rgb(${tone}, ${tone + 6}, ${tone + 14})`;
+        const tone = 96 + Math.floor(Math.random() * 52);
+        const warmShift = Math.random() > 0.68 ? 10 : Math.random() < 0.25 ? -6 : 2;
+        ctx.fillStyle = `rgb(${tone + warmShift}, ${tone + 4}, ${tone + 10 - warmShift * 0.4})`;
         ctx.fillRect(x + 2, y + 2, cellW - 4, cellH - 4);
+        // Subtle beveled top edge highlight & lower shadow rim
+        ctx.fillStyle = 'rgba(240, 246, 255, 0.20)';
+        ctx.fillRect(x + 2, y + 2, cellW - 4, 2.5);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+        ctx.fillRect(x + 2, y + cellH - 4.5, cellW - 4, 2.5);
 
-        const bTone = 155 + Math.floor(Math.random() * 55);
+        const bTone = 150 + Math.floor(Math.random() * 68);
         bctx.fillStyle = `rgb(${bTone}, ${bTone}, ${bTone})`;
         bctx.fillRect(x + 3, y + 3, cellW - 6, cellH - 6);
 
-        if (Math.random() > 0.35) {
-          ctx.fillStyle = 'rgba(235, 243, 252, 0.65)';
-          ctx.fillRect(x + 1, y + 1, cellW - 2, 5);
+        if (Math.random() > 0.40) {
+          ctx.fillStyle = 'rgba(232, 241, 252, 0.60)';
+          ctx.fillRect(x + 1, y + 1, cellW - 2, 4.5);
         }
       }
     }
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 46; i++) {
       const x = Math.random() * 512;
       const y = Math.random() * 512;
-      const rad = 14 + Math.random() * 35;
+      const rad = 16 + Math.random() * 42;
       const g = ctx.createRadialGradient(x, y, 2, x, y, rad);
-      g.addColorStop(0, 'rgba(238, 245, 252, 0.72)');
-      g.addColorStop(1, 'rgba(238, 245, 252, 0)');
+      if (i % 5 === 0) {
+        g.addColorStop(0, 'rgba(30, 38, 48, 0.24)');
+        g.addColorStop(1, 'rgba(30, 38, 48, 0)');
+      } else {
+        g.addColorStop(0, 'rgba(235, 244, 252, 0.62)');
+        g.addColorStop(1, 'rgba(235, 244, 252, 0)');
+      }
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(x, y, rad, 0, Math.PI * 2);
@@ -269,42 +299,76 @@ export function createKyivTextures(maxAnisotropy: number, textureScale = 1.0): K
     ];
   })();
 
-  // 3. Winter street asphalt with icy reflections in tire tracks
+  // 3. Winter street asphalt with aggregate grain, tar cracks, slushy curbs & glossy tire ruts
   const [asphaltSnow, asphaltRoughness] = (() => {
     const [c, ctx] = createCanvas(512, 512);
     const [rc, rctx] = createCanvas(512, 512);
-    ctx.fillStyle = '#293240';
+    ctx.fillStyle = '#252d3a';
     ctx.fillRect(0, 0, 512, 512);
-    rctx.fillStyle = '#c8c8c8';
+    rctx.fillStyle = '#c4c4c4';
     rctx.fillRect(0, 0, 512, 512);
 
-    for (let i = 0; i < 4500; i++) {
+    // Rich mineral aggregate grain
+    for (let i = 0; i < 7200; i++) {
       const x = Math.random() * 512;
       const y = Math.random() * 512;
-      const v = 36 + Math.floor(Math.random() * 30);
-      ctx.fillStyle = `rgba(${v}, ${v + 4}, ${v + 10}, 0.55)`;
-      ctx.fillRect(x, y, 2, 2);
+      const v = 30 + Math.floor(Math.random() * 44);
+      ctx.fillStyle = `rgba(${v}, ${v + 4}, ${v + 10}, 0.56)`;
+      ctx.fillRect(x, y, i % 5 === 0 ? 3 : 2, 2);
     }
-    // Snowy curb slush bands
-    ctx.fillStyle = 'rgba(225, 236, 247, 0.58)';
-    ctx.fillRect(0, 0, 44, 512);
-    ctx.fillRect(468, 0, 44, 512);
+    // Subtle dark oil-worn center strip & patched tarmac rectangles
+    ctx.fillStyle = 'rgba(12, 16, 24, 0.24)';
+    ctx.fillRect(216, 0, 80, 512);
+    for (let i = 0; i < 6; i++) {
+      const px = 70 + Math.random() * 290;
+      const py = Math.random() * 440;
+      ctx.fillStyle = 'rgba(18, 22, 30, 0.26)';
+      ctx.fillRect(px, py, 34 + Math.random() * 48, 22 + Math.random() * 42);
+    }
+    // Hairline sealed tar cracks (classic gritty city street feel!)
+    ctx.strokeStyle = 'rgba(8, 12, 18, 0.62)';
+    ctx.lineWidth = 1.8;
+    for (let i = 0; i < 14; i++) {
+      let cx = 56 + Math.random() * 400;
+      let cy = Math.random() * 512;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      for (let s = 0; s < 5; s++) {
+        cx += (Math.random() - 0.5) * 28;
+        cy += 14 + Math.random() * 26;
+        ctx.lineTo(cx, cy);
+      }
+      ctx.stroke();
+    }
+    // Snowy/slushy curb grime bands
+    const curbGradL = ctx.createLinearGradient(0, 0, 68, 0);
+    curbGradL.addColorStop(0, 'rgba(220, 232, 245, 0.72)');
+    curbGradL.addColorStop(0.65, 'rgba(148, 163, 184, 0.34)');
+    curbGradL.addColorStop(1, 'rgba(148, 163, 184, 0)');
+    ctx.fillStyle = curbGradL;
+    ctx.fillRect(0, 0, 68, 512);
+    const curbGradR = ctx.createLinearGradient(512, 0, 444, 0);
+    curbGradR.addColorStop(0, 'rgba(220, 232, 245, 0.72)');
+    curbGradR.addColorStop(0.65, 'rgba(148, 163, 184, 0.34)');
+    curbGradR.addColorStop(1, 'rgba(148, 163, 184, 0)');
+    ctx.fillStyle = curbGradR;
+    ctx.fillRect(444, 0, 68, 512);
     rctx.fillStyle = '#ededed';
     rctx.fillRect(0, 0, 44, 512);
     rctx.fillRect(468, 0, 44, 512);
 
     // Polished dark wet/icy tire tracks (lower roughness = glossy lamp reflections!)
-    ctx.fillStyle = 'rgba(16, 22, 30, 0.45)';
-    ctx.fillRect(108, 0, 62, 512);
-    ctx.fillRect(342, 0, 62, 512);
-    rctx.fillStyle = '#484848';
-    rctx.fillRect(108, 0, 62, 512);
-    rctx.fillRect(342, 0, 62, 512);
+    ctx.fillStyle = 'rgba(10, 16, 24, 0.48)';
+    ctx.fillRect(108, 0, 64, 512);
+    ctx.fillRect(340, 0, 64, 512);
+    rctx.fillStyle = '#3f3f3f';
+    rctx.fillRect(108, 0, 64, 512);
+    rctx.fillRect(340, 0, 64, 512);
 
-    // Dashed winter lane marking
-    ctx.fillStyle = 'rgba(240, 244, 248, 0.82)';
+    // Slightly weathered dashed winter lane marking
+    ctx.fillStyle = 'rgba(235, 240, 245, 0.80)';
     for (let y = 16; y < 512; y += 96) {
-      ctx.fillRect(252, y, 8, 50);
+      ctx.fillRect(251, y, 10, 50);
     }
     return [
       track(configureColorTexture(c, maxAnisotropy, 1, 10)),
@@ -312,10 +376,10 @@ export function createKyivTextures(maxAnisotropy: number, textureScale = 1.0): K
     ];
   })();
 
-  // 4. Granite embankment blocks
+  // 4. Weathered Kyiv granite embankment blocks with bevel seams & damp streaks
   const graniteWall = track((() => {
     const [c, ctx] = createCanvas(512, 256);
-    ctx.fillStyle = '#6f6664';
+    ctx.fillStyle = '#4d4746';
     ctx.fillRect(0, 0, 512, 256);
     const rows = 4;
     const cols = 6;
@@ -324,16 +388,28 @@ export function createKyivTextures(maxAnisotropy: number, textureScale = 1.0): K
     for (let r = 0; r < rows; r++) {
       const shift = (r % 2) * (w * 0.5);
       for (let col = -1; col <= cols; col++) {
-        const tone = 95 + Math.floor(Math.random() * 35);
-        ctx.fillStyle = `rgb(${tone + 10}, ${tone}, ${tone - 2})`;
+        const tone = 88 + Math.floor(Math.random() * 44);
+        const rose = Math.random() > 0.55 ? 14 : 4;
+        ctx.fillStyle = `rgb(${tone + rose}, ${tone + 1}, ${tone - 3})`;
         ctx.fillRect(col * w + shift + 2, r * h + 2, w - 4, h - 4);
+        ctx.fillStyle = 'rgba(255,250,245,0.16)';
+        ctx.fillRect(col * w + shift + 2, r * h + 2, w - 4, 3);
+        ctx.fillStyle = 'rgba(15,20,28,0.28)';
+        ctx.fillRect(col * w + shift + 2, r * h + h - 5, w - 4, 3);
       }
     }
-    const frost = ctx.createLinearGradient(0, 0, 0, 45);
-    frost.addColorStop(0, 'rgba(235, 243, 252, 0.78)');
+    // Vertical dampness streaks
+    for (let i = 0; i < 24; i++) {
+      const sx = Math.random() * 512;
+      const sw = 6 + Math.random() * 14;
+      ctx.fillStyle = 'rgba(20, 26, 32, 0.16)';
+      ctx.fillRect(sx, 0, sw, 110 + Math.random() * 146);
+    }
+    const frost = ctx.createLinearGradient(0, 0, 0, 48);
+    frost.addColorStop(0, 'rgba(235, 243, 252, 0.80)');
     frost.addColorStop(1, 'rgba(235, 243, 252, 0)');
     ctx.fillStyle = frost;
-    ctx.fillRect(0, 0, 512, 45);
+    ctx.fillRect(0, 0, 512, 48);
     return configureColorTexture(c, maxAnisotropy, 12, 1);
   })());
 
@@ -364,6 +440,30 @@ export function createKyivTextures(maxAnisotropy: number, textureScale = 1.0): K
     ctx.fillRect(0, 0, 512, 18);
     ctx.fillRect(0, 170, 512, 10);
     ctx.fillRect(0, 340, 512, 12);
+    // Subtle dark cornice AO shadows & weathering drips under ledges
+    const ledgeYs = [18, 180, 352];
+    for (const ly of ledgeYs) {
+      const ao = ctx.createLinearGradient(0, ly, 0, ly + 22);
+      ao.addColorStop(0, 'rgba(18, 22, 28, 0.28)');
+      ao.addColorStop(1, 'rgba(18, 22, 28, 0)');
+      ctx.fillStyle = ao;
+      ctx.fillRect(0, ly, 512, 22);
+    }
+    // Vertical architectural pilasters separating bays
+    for (let col = 0; col <= 4; col++) {
+      const px = col * 124;
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(px + 2, 0, 8, 512);
+      ctx.fillStyle = 'rgba(15,23,42,0.12)';
+      ctx.fillRect(px + 10, 0, 4, 512);
+    }
+    // Ground-floor dark stone plinth grime band (breaks boxy flat look!)
+    const plinthGrad = ctx.createLinearGradient(0, 470, 0, 512);
+    plinthGrad.addColorStop(0, 'rgba(28, 32, 38, 0)');
+    plinthGrad.addColorStop(0.5, 'rgba(28, 32, 38, 0.24)');
+    plinthGrad.addColorStop(1, 'rgba(20, 24, 30, 0.42)');
+    ctx.fillStyle = plinthGrad;
+    ctx.fillRect(0, 470, 512, 42);
 
     const cols = 4;
     const rows = 3;
@@ -374,8 +474,14 @@ export function createKyivTextures(maxAnisotropy: number, textureScale = 1.0): K
         const ww = 66;
         const wh = 104;
 
-        ctx.fillStyle = 'rgba(0,0,0,0.18)';
-        ctx.fillRect(wx - 4, wy - 4, ww + 12, wh + 16);
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.fillRect(wx - 4, wy - 4, ww + 12, wh + 18);
+        // Subtle rainwater streak below windowsill
+        const drip = ctx.createLinearGradient(0, wy + wh + 6, 0, wy + wh + 32);
+        drip.addColorStop(0, 'rgba(25, 30, 36, 0.22)');
+        drip.addColorStop(1, 'rgba(25, 30, 36, 0)');
+        ctx.fillStyle = drip;
+        ctx.fillRect(wx - 2, wy + wh + 6, ww + 4, 26);
 
         ctx.fillStyle = trimHex;
         ctx.fillRect(wx - 6, wy - 6, ww + 12, wh + 14);
@@ -383,17 +489,27 @@ export function createKyivTextures(maxAnisotropy: number, textureScale = 1.0): K
         const isLit = ((r * 7 + col * 13 + baseHex.charCodeAt(1)) % 5) !== 0;
         if (isLit) {
           const grad = ctx.createLinearGradient(wx, wy, wx, wy + wh);
-          grad.addColorStop(0, '#ffe09e');
-          grad.addColorStop(0.65, '#f5b041');
-          grad.addColorStop(1, '#d97706');
+          grad.addColorStop(0, '#ffe6ad');
+          grad.addColorStop(0.55, '#f5b041');
+          grad.addColorStop(1, '#c96f08');
           ctx.fillStyle = grad;
         } else {
           const grad = ctx.createLinearGradient(wx, wy, wx, wy + wh);
-          grad.addColorStop(0, '#33475e');
-          grad.addColorStop(1, '#1d2b3a');
+          grad.addColorStop(0, '#3e5773');
+          grad.addColorStop(0.5, '#243548');
+          grad.addColorStop(1, '#14202e');
           ctx.fillStyle = grad;
         }
         ctx.fillRect(wx, wy, ww, wh);
+        // Diagonal sky sheen reflection on glass panes
+        ctx.fillStyle = isLit ? 'rgba(255,255,255,0.14)' : 'rgba(186,230,253,0.16)';
+        ctx.beginPath();
+        ctx.moveTo(wx, wy + wh * 0.65);
+        ctx.lineTo(wx + ww * 0.55, wy);
+        ctx.lineTo(wx + ww * 0.78, wy);
+        ctx.lineTo(wx + ww * 0.22, wy + wh * 0.65);
+        ctx.closePath();
+        ctx.fill();
 
         ctx.fillStyle = trimHex;
         ctx.fillRect(wx + ww / 2 - 2, wy, 4, wh);
@@ -481,6 +597,15 @@ export function createKyivTextures(maxAnisotropy: number, textureScale = 1.0): K
           ctx.fillStyle = g;
         }
         ctx.fillRect(x + 4, y + 4, cw - 8, ch - 10);
+        // Diagonal glass reflection glint across modern curtain wall
+        ctx.fillStyle = lit ? 'rgba(255,255,255,0.16)' : 'rgba(147,197,253,0.18)';
+        ctx.beginPath();
+        ctx.moveTo(x + 4, y + ch - 10);
+        ctx.lineTo(x + cw * 0.58, y + 4);
+        ctx.lineTo(x + cw * 0.80, y + 4);
+        ctx.lineTo(x + cw * 0.26, y + ch - 10);
+        ctx.closePath();
+        ctx.fill();
 
         if (lit && (r + col) % 2 === 0) {
           ctx.fillStyle = 'rgba(255,255,255,0.85)';
@@ -544,18 +669,29 @@ export function createKyivTextures(maxAnisotropy: number, textureScale = 1.0): K
     return configureColorTexture(c, maxAnisotropy, 3, 3);
   })());
 
-  // 6. Frozen Dnieper River ice & dark water
+  // 6. Frozen Dnieper River ice & shimmering deep-blue current streaks
   const riverIce = track((() => {
     const [c, ctx] = createCanvas(512, 512);
-    ctx.fillStyle = '#2b6ca2';
+    ctx.fillStyle = '#256499';
     ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 85; i++) {
+    // Deep current troughs & turquoise reflection ribbons
+    for (let i = 0; i < 48; i++) {
+      const y = Math.random() * 512;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(14, 54, 92, 0.28)' : 'rgba(56, 189, 248, 0.18)';
+      ctx.fillRect(Math.random() * 512, y, 90 + Math.random() * 140, 8 + Math.random() * 18);
+    }
+    // Layered frost & ice floes with crisp pale rims
+    for (let i = 0; i < 95; i++) {
       const x = Math.random() * 512;
       const y = Math.random() * 512;
-      const w = 30 + Math.random() * 90;
-      const h = 12 + Math.random() * 40;
-      ctx.fillStyle = `rgba(202, 232, 250, ${0.18 + Math.random() * 0.32})`;
+      const w = 28 + Math.random() * 88;
+      const h = 10 + Math.random() * 34;
+      ctx.fillStyle = `rgba(196, 228, 250, ${0.18 + Math.random() * 0.30})`;
       ctx.fillRect(x, y, w, h);
+      if (i % 3 === 0) {
+        ctx.fillStyle = 'rgba(240, 249, 255, 0.26)';
+        ctx.fillRect(x, y, w, 2);
+      }
     }
     return configureColorTexture(c, maxAnisotropy, 6, 10);
   })());
@@ -1925,18 +2061,23 @@ export function createKyivTextures(maxAnisotropy: number, textureScale = 1.0): K
     for (let y = 8; y < 512; y += 16) {
       ctx.fillRect(0, y, 512, 1);
     }
-    // Slight shadow band under each slab seam
+    // Subtle shadow band & rainwater weathering streak under each slab seam
     for (let r = 0; r < rows; r++) {
-      const g = ctx.createLinearGradient(0, r * ch, 0, r * ch + 18);
-      g.addColorStop(0, 'rgba(15,23,42,0.16)');
+      const g = ctx.createLinearGradient(0, r * ch, 0, r * ch + 24);
+      g.addColorStop(0, 'rgba(15,23,42,0.22)');
       g.addColorStop(1, 'rgba(15,23,42,0)');
       ctx.fillStyle = g;
-      ctx.fillRect(0, r * ch, 512, 18);
+      ctx.fillRect(0, r * ch, 512, 24);
+    }
+    // Subtle vertical weathering streaks along slab joints
+    for (let col = 0; col < cols; col++) {
+      ctx.fillStyle = 'rgba(20,26,34,0.12)';
+      ctx.fillRect(col * cw + 2, 0, 4, 512);
     }
     // Subtle accent vertical strip on pilasters
     ctx.fillStyle = accentHex;
     for (let col = 0; col < cols; col++) {
-      ctx.globalAlpha = 0.22;
+      ctx.globalAlpha = 0.24;
       ctx.fillRect(col * cw + 6, 0, 10, 512);
       ctx.globalAlpha = 1;
     }

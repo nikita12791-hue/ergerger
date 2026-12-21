@@ -22,6 +22,7 @@ export interface DrivableCar {
   getTuning: () => CarTuningState;
   spawnAt: (x: number, z: number, newHeading: number, yHint?: number) => void;
   setCompanionVisible: (visible: boolean) => void;
+  setEnvMap: (tex: THREE.Texture | null) => void;
   update: (
     dt: number,
     throttle: number,
@@ -52,25 +53,27 @@ export function createDrivableCar(
   const bodyMat = track(
     new THREE.MeshPhysicalMaterial({
       color: 0x1e3a5f,
-      metalness: 0.72,
-      roughness: 0.24,
+      metalness: 0.58,
+      roughness: 0.22,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.12,
+      clearcoatRoughness: 0.1,
+      envMapIntensity: 1.25,
     }),
   );
   const trimMat = track(
-    new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55, metalness: 0.35 }),
+    new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.52, metalness: 0.35 }),
   );
   const rimMat = track(
-    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.9 }),
+    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.2, metalness: 0.88, envMapIntensity: 1.15 }),
   );
   const glassMat = track(
     new THREE.MeshPhysicalMaterial({
       color: 0x1e293b,
       roughness: 0.08,
-      metalness: 0.2,
+      metalness: 0.25,
       transparent: true,
-      opacity: 0.76,
+      opacity: 0.78,
+      envMapIntensity: 1.1,
     }),
   );
   const snowMat = track(
@@ -99,7 +102,7 @@ export function createDrivableCar(
         map: textures.contactShadow,
         transparent: true,
         depthWrite: false,
-        opacity: 0.6,
+        opacity: 0.74,
       }),
     ),
   );
@@ -555,6 +558,14 @@ export function createDrivableCar(
       wheelSpinMeshes.forEach((w) => {
         w.rotation.x -= wheelSpinDelta;
       });
+    },
+    setEnvMap: (tex: THREE.Texture | null) => {
+      bodyMat.envMap = tex;
+      rimMat.envMap = tex;
+      glassMat.envMap = tex;
+      bodyMat.needsUpdate = true;
+      rimMat.needsUpdate = true;
+      glassMat.needsUpdate = true;
     },
     dispose: () => {
       scene.remove(group);

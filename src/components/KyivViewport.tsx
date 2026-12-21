@@ -227,19 +227,19 @@ const _planeEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 const _planeQuat = new THREE.Quaternion();
 const _planeCamOff = new THREE.Vector3();
 const _planeLookOff = new THREE.Vector3();
-const _morningSky = new THREE.Color(0xbfd4ea);
-const _duskSky = new THREE.Color(0x6178a3);
-const _daySky = new THREE.Color(0xb4cde3);
-const _nightSky = new THREE.Color(0x060b18);
-const _currentSky = new THREE.Color(0xb4cde3);
-const _duskKeyColor = new THREE.Color(0xffc994);
-const _dayKeyColor = new THREE.Color(0xfff1dc);
-const _morningKeyColor = new THREE.Color(0xffdfc0);
-const _nightKeyColor = new THREE.Color(0x8bb0e8);
-const _duskHemiSky = new THREE.Color(0x7fa0d4);
-const _duskHemiGround = new THREE.Color(0x2b3648);
-const _defaultHemiSky = new THREE.Color(0x8bb6e8);
-const _defaultHemiGround = new THREE.Color(0x243247);
+const _morningSky = new THREE.Color(0xc7d6e8);
+const _duskSky = new THREE.Color(0x6e78a6);
+const _daySky = new THREE.Color(0xb8d4ed);
+const _nightSky = new THREE.Color(0x050a18);
+const _currentSky = new THREE.Color(0xb8d4ed);
+const _duskKeyColor = new THREE.Color(0xffb873);
+const _dayKeyColor = new THREE.Color(0xfff0cc);
+const _morningKeyColor = new THREE.Color(0xffcf96);
+const _nightKeyColor = new THREE.Color(0x7ea8f0);
+const _duskHemiSky = new THREE.Color(0x8ba2d8);
+const _duskHemiGround = new THREE.Color(0x26314a);
+const _defaultHemiSky = new THREE.Color(0x8cb8ed);
+const _defaultHemiGround = new THREE.Color(0x223047);
 
 export function KyivViewport({
   timeOfDay,
@@ -611,7 +611,7 @@ export function KyivViewport({
     renderer.setPixelRatio(startPr);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.2;
     renderer.shadowMap.enabled = !isSoftwareGl && settingsRef.current.shadowsEnabled;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
@@ -658,8 +658,9 @@ export function KyivViewport({
     keyLight.target.position.set(6, 0, 5);
     scene.add(keyLight.target);
     keyLight.castShadow = !isSoftwareGl && settingsRef.current.shadowsEnabled;
-    keyLight.shadow.mapSize.width = 1024;
-    keyLight.shadow.mapSize.height = 1024;
+    const shadowRes = !isMobileDevice && !initialLowCost && initialQuality === 'high' ? 2048 : 1024;
+    keyLight.shadow.mapSize.width = shadowRes;
+    keyLight.shadow.mapSize.height = shadowRes;
     keyLight.shadow.camera.near = 5;
     keyLight.shadow.camera.far = 220;
     keyLight.shadow.camera.left = -54;
@@ -689,6 +690,7 @@ export function KyivViewport({
     const impacts = createImpactParticles(scene);
     const snowfall = createSnowfall(scene, textures);
     const car = createDrivableCar(scene, textures);
+    car.setEnvMap(envTex);
     const population = createKyivPopulation(scene, textures);
     const ambientAudio = new KyivAmbientAudio();
     const living = createKyivLivingExpansion(scene);
@@ -1287,6 +1289,12 @@ export function KyivViewport({
       const wantShadows = !isSoftwareGl && s.shadowsEnabled;
       renderer.shadowMap.enabled = wantShadows;
       keyLight.castShadow = wantShadows;
+      const desiredShadowRes = !isMobileDevice && s.graphicsQuality === 'high' ? 2048 : 1024;
+      if (keyLight.shadow.mapSize.width !== desiredShadowRes) {
+        keyLight.shadow.mapSize.set(desiredShadowRes, desiredShadowRes);
+        keyLight.shadow.map?.dispose();
+        keyLight.shadow.map = null;
+      }
       if (wantShadows) {
         renderer.shadowMap.needsUpdate = true;
       }
