@@ -13,6 +13,8 @@ import {
 import {
   getDefaultSettingsForDevice,
   type CarHandlingMode,
+  type ColorGradeMode,
+  type FpsLimitMode,
   type GameSettings,
   type GraphicsQuality,
   type SnowDensityMode,
@@ -332,6 +334,119 @@ export function SettingsModal({
                   ))}
                 </div>
               </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                  Лимит кадров (FPS)
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      { id: 30 as FpsLimitMode, label: '30 FPS (Эко)' },
+                      { id: 60 as FpsLimitMode, label: '60 FPS' },
+                      { id: 0 as FpsLimitMode, label: 'Без лимита' },
+                    ]
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setField('fpsLimit', f.id)}
+                      className={`py-2 px-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+                        settings.fpsLimit === f.id
+                          ? 'bg-emerald-400 text-slate-950 border-emerald-300'
+                          : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-3.5 p-3.5 rounded-xl bg-white/5 border border-white/10">
+                <div>
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-200 mb-1">
+                    <span>Плотность трафика и пешеходов</span>
+                    <span className="font-mono text-sky-300">{Math.round(settings.trafficDensity * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1.5}
+                    step={0.1}
+                    value={settings.trafficDensity}
+                    onChange={(e) => setField('trafficDensity', Number(e.target.value))}
+                    className="w-full accent-sky-400 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                    <span>0% (пусто / FPS+)</span>
+                    <span>150% (час пик)</span>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-200 mb-1">
+                    <span>Яркость картинки</span>
+                    <span className="font-mono text-amber-300">{Math.round(settings.brightness * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.75}
+                    max={1.35}
+                    step={0.05}
+                    value={settings.brightness}
+                    onChange={(e) => setField('brightness', Number(e.target.value))}
+                    className="w-full accent-amber-400 cursor-pointer"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-200 mb-1">
+                    <span>Скорость смены дня и ночи</span>
+                    <span className="font-mono text-sky-300">
+                      {settings.timeCycleSpeed === 0 ? 'Пауза' : `${settings.timeCycleSpeed.toFixed(1)}x`}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={3}
+                    step={0.25}
+                    value={settings.timeCycleSpeed}
+                    onChange={(e) => setField('timeCycleSpeed', Number(e.target.value))}
+                    className="w-full accent-sky-400 cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                  Цветокоррекция / стиль картинки
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(
+                    [
+                      { id: 'standard' as ColorGradeMode, label: 'Стандарт' },
+                      { id: 'gta_sa' as ColorGradeMode, label: 'Тёплый GTA SA' },
+                      { id: 'frost_cinema' as ColorGradeMode, label: 'Морозное кино' },
+                      { id: 'night_neon' as ColorGradeMode, label: 'Ночной неон' },
+                    ]
+                  ).map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => setField('colorGrade', g.id)}
+                      className={`py-2 px-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+                        settings.colorGrade === g.id
+                          ? 'bg-amber-400 text-slate-950 border-amber-300'
+                          : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+                      }`}
+                    >
+                      {g.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </>
           )}
 
@@ -351,6 +466,59 @@ export function SettingsModal({
                   onChange={(e) => setField('cameraSensitivity', Number(e.target.value))}
                   className="w-full accent-amber-400 cursor-pointer"
                 />
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-3">
+                <div>
+                  <div className="flex items-center justify-between text-xs font-semibold mb-1">
+                    <span className="text-slate-200">Угол обзора камеры (FOV)</span>
+                    <span className="text-sky-300 tabular-nums">{settings.cameraFov}°</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={50}
+                    max={95}
+                    step={1}
+                    value={settings.cameraFov}
+                    onChange={(e) => setField('cameraFov', Number(e.target.value))}
+                    className="w-full accent-sky-400 cursor-pointer"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between text-xs font-semibold mb-1">
+                    <span className="text-slate-200">Дистанция камеры от 3-го лица</span>
+                    <span className="text-sky-300 tabular-nums">{Math.round(settings.cameraDistanceMult * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.7}
+                    max={1.6}
+                    step={0.05}
+                    value={settings.cameraDistanceMult}
+                    onChange={(e) => setField('cameraDistanceMult', Number(e.target.value))}
+                    className="w-full accent-sky-400 cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between p-3.5 rounded-xl bg-white/5 border border-white/10">
+                <div>
+                  <div className="text-sm font-semibold text-white">Инверсия оси Y камеры</div>
+                  <div className="text-xs text-slate-400">
+                    Меняет направление наклона камеры вверх/вниз для мыши и тач-управления
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setField('invertCameraY', !settings.invertCameraY)}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                    settings.invertCameraY
+                      ? 'bg-amber-400 text-slate-950'
+                      : 'bg-white/10 text-slate-300'
+                  }`}
+                >
+                  {settings.invertCameraY ? 'Включена' : 'Выключена'}
+                </button>
               </div>
 
               <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-2">
@@ -447,7 +615,7 @@ export function SettingsModal({
 
               <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-2">
                 <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="text-slate-200">Громкость музыки и FM-радио</span>
+                  <span className="text-slate-200">Громкость музыки</span>
                   <span className="text-amber-300 tabular-nums">
                     {Math.round(settings.musicVolume * 100)}%
                   </span>
@@ -460,6 +628,42 @@ export function SettingsModal({
                   value={settings.musicVolume}
                   onChange={(e) => setField('musicVolume', Number(e.target.value))}
                   className="w-full accent-amber-400 cursor-pointer"
+                />
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-2">
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span className="text-slate-200">Громкость FM-радио в машине</span>
+                  <span className="text-amber-300 tabular-nums">
+                    {Math.round(settings.radioVolume * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={settings.radioVolume}
+                  onChange={(e) => setField('radioVolume', Number(e.target.value))}
+                  className="w-full accent-amber-400 cursor-pointer"
+                />
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-2">
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span className="text-slate-200">Шум города (ветер, метро, улица)</span>
+                  <span className="text-emerald-300 tabular-nums">
+                    {Math.round(settings.cityAmbientVolume * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={settings.cityAmbientVolume}
+                  onChange={(e) => setField('cityAmbientVolume', Number(e.target.value))}
+                  className="w-full accent-emerald-400 cursor-pointer"
                 />
               </div>
 
@@ -479,6 +683,26 @@ export function SettingsModal({
                   onChange={(e) => setField('sfxVolume', Number(e.target.value))}
                   className="w-full accent-sky-400 cursor-pointer"
                 />
+              </div>
+
+              <div className="flex items-center justify-between p-3.5 rounded-xl bg-white/5 border border-white/10">
+                <div>
+                  <div className="text-sm font-semibold text-white">Счётчик Гейгера в Чернобыле</div>
+                  <div className="text-xs text-slate-400">
+                    Треск дозиметра в зоне ЧАЕС и Припяти — усиливается ближе к саркофагу
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setField('geigerEnabled', !settings.geigerEnabled)}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                    settings.geigerEnabled
+                      ? 'bg-lime-400 text-slate-950'
+                      : 'bg-white/10 text-slate-300'
+                  }`}
+                >
+                  {settings.geigerEnabled ? 'Включён' : 'Выключен'}
+                </button>
               </div>
             </>
           )}
@@ -515,6 +739,39 @@ export function SettingsModal({
                     </button>
                   );
                 })}
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-3">
+                <div>
+                  <div className="flex items-center justify-between text-xs font-semibold mb-1">
+                    <span className="text-slate-200">Размер кнопок и панелей HUD</span>
+                    <span className="text-amber-300 tabular-nums">{Math.round(settings.hudScale * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.8}
+                    max={1.2}
+                    step={0.05}
+                    value={settings.hudScale}
+                    onChange={(e) => setField('hudScale', Number(e.target.value))}
+                    className="w-full accent-amber-400 cursor-pointer"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between text-xs font-semibold mb-1">
+                    <span className="text-slate-200">Прозрачность интерфейса (HUD)</span>
+                    <span className="text-sky-300 tabular-nums">{Math.round(settings.hudOpacity * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.5}
+                    max={1.0}
+                    step={0.05}
+                    value={settings.hudOpacity}
+                    onChange={(e) => setField('hudOpacity', Number(e.target.value))}
+                    className="w-full accent-sky-400 cursor-pointer"
+                  />
+                </div>
               </div>
 
               <div className="p-4 rounded-xl bg-[#0e1a2e] border border-sky-400/25 grid grid-cols-3 gap-3 text-center tabular-nums">

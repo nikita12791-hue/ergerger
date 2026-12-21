@@ -80,6 +80,7 @@ export interface KyivPopulationSystem {
     isNightOrDusk?: boolean,
     onHonk?: () => void,
     viewPos?: THREE.Vector3,
+    densityMult?: number,
   ) => void;
   dispose: () => void;
 }
@@ -2560,17 +2561,32 @@ export function createKyivPopulation(
       isNightOrDusk = false,
       onHonk?: () => void,
       viewPos?: THREE.Vector3,
+      densityMult = 1.0,
     ) => {
       const refPos = viewPos ?? playerPos;
       const isPlayerGroundedView = !viewPos || viewPos === playerPos;
       const blinkerOn = Math.floor(elapsedSec * 3.0) % 2 === 0;
       const isMobileTraffic = isLikelyMobileDevice();
+      const clampedDensity = Math.max(0, Math.min(1.5, densityMult));
+      const maxCarRatio = Math.min(1, clampedDensity);
+      const maxCarIdx = Math.floor(trafficCars.length * maxCarRatio);
+      const maxPedIdx = Math.floor(pedestrians.length * maxCarRatio);
       const maxCarProxyDistSq = isMobileTraffic ? 560 * 560 : 980 * 980;
       const maxPedProxyDistSq = isMobileTraffic ? 280 * 280 : 540 * 540;
       // Update Traffic Cars along exact lane segments
       let anyCarProxyChanged = false;
       for (let i = 0; i < trafficCars.length; i++) {
         const c = trafficCars[i];
+        if (i >= maxCarIdx) {
+          c.group.visible = false;
+          if (carWasProxy[i] === 1) {
+            carWasProxy[i] = 0;
+            setProxyMatrixY(farCarBodyInst, i, 0, -200, 0, 1, 0, 0, 0, 0);
+            setProxyMatrixY(farCarCabInst, i, 0, -200, 0, 1, 0, 0, 0, 0);
+            anyCarProxyChanged = true;
+          }
+          continue;
+        }
         const preDx = c.x - refPos.x;
         const preDz = c.z - refPos.z;
         const preDistSq = preDx * preDx + preDz * preDz;
@@ -2830,6 +2846,16 @@ export function createKyivPopulation(
       const pedFaceRadiusSq = 9 * 9;
       for (let i = 0; i < pedestrians.length; i++) {
         const p = pedestrians[i];
+        if (i >= maxPedIdx) {
+          p.group.visible = false;
+          if (pedWasProxy[i] === 1) {
+            pedWasProxy[i] = 0;
+            setProxyMatrixY(farPedBodyInst, i, 0, -200, 0, 1, 0, 0, 0, 0);
+            setProxyMatrixY(farPedHeadInst, i, 0, -200, 0, 1, 0, 0, 0, 0);
+            anyPedProxyChanged = true;
+          }
+          continue;
+        }
         const [tx, tz] = p.waypoints[p.wpIdx];
         const dx = tx - p.x;
         const dz = tz - p.z;

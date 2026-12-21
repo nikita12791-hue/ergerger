@@ -73,7 +73,33 @@ export class KyivAmbientAudio {
     osc.stop(now + 0.3);
   }
 
-  update(dt: number, x: number, z: number, enabled: boolean): void {
+  private geigerTimer = 0.25;
+
+  private playGeigerClick(vol: number): void {
+    if (!this.ctx || !this.masterGain || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(1600 + Math.random() * 1400, now);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.0015);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.012);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.016);
+  }
+
+  update(
+    dt: number,
+    x: number,
+    z: number,
+    enabled: boolean,
+    ambientVol = 0.7,
+    sfxVol = 0.85,
+    geigerEnabled = true,
+  ): void {
     if (!this.ctx || !this.masterGain) return;
     if (!enabled) {
       this.masterGain.gain.value = 0;
@@ -82,7 +108,12 @@ export class KyivAmbientAudio {
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume().catch(() => {});
     }
-    this.masterGain.gain.value = 0.22;
+    const ambGain = Math.max(0, Math.min(1, ambientVol));
+    const sfxGain = Math.max(0, Math.min(1, sfxVol));
+    this.masterGain.gain.value = 0.26;
+    if (this.windGain) {
+      this.windGain.gain.value = 0.045 * ambGain;
+    }
 
     // Church bells near St. Nicholas, Lavra, St. Michael, St. Andrew, Sofia, Kirillivska
     const nearChurch =
@@ -90,44 +121,69 @@ export class KyivAmbientAudio {
       Math.hypot(x - 62, z + 304) < 50 ||
       Math.hypot(x + 94, z - 4) < 42 ||
       Math.hypot(x + 282, z - 374) < 48;
-    if (nearChurch) {
+    if (nearChurch && ambGain > 0.01) {
       this.bellTimer -= dt;
       if (this.bellTimer <= 0) {
-        this.playTone(392, 2.8, 0.08, 'sine');
-        this.playTone(784, 1.9, 0.035, 'triangle');
+        this.playTone(392, 2.8, 0.08 * ambGain, 'sine');
+        this.playTone(784, 1.9, 0.035 * ambGain, 'triangle');
         this.bellTimer = 4.5 + Math.random() * 2.5;
       }
     }
 
     // Warm opera chord shimmer inside National Opera
     const insideOpera = x >= -144 && x <= -96 && z >= -260 && z <= -228;
-    if (insideOpera) {
+    if (insideOpera && ambGain > 0.01) {
       this.chordTimer -= dt;
       if (this.chordTimer <= 0) {
-        this.playTone(261.6, 2.6, 0.05, 'triangle');
-        this.playTone(329.6, 2.4, 0.04, 'sine');
-        this.playTone(392.0, 2.5, 0.035, 'sine');
+        this.playTone(261.6, 2.6, 0.05 * ambGain, 'triangle');
+        this.playTone(329.6, 2.4, 0.04 * ambGain, 'sine');
+        this.playTone(392.0, 2.5, 0.035 * ambGain, 'sine');
         this.chordTimer = 3.2;
       }
     }
 
     // Subtle metro rumble near tracks/stations
-    const nearMetro = Math.hypot(x - 47, z - 34) < 35 || Math.hypot(x + 62, z + 242) < 30 || Math.hypot(x + 18, z + 540) < 30;
-    if (nearMetro) {
+    const nearMetro =
+      Math.hypot(x - 47, z - 34) < 35 ||
+      Math.hypot(x + 62, z + 242) < 30 ||
+      Math.hypot(x + 18, z + 540) < 30;
+    if (nearMetro && ambGain > 0.01) {
       this.metroTimer -= dt;
       if (this.metroTimer <= 0) {
-        this.playTone(68, 1.8, 0.06, 'sawtooth');
+        this.playTone(68, 1.8, 0.06 * ambGain, 'sawtooth');
         this.metroTimer = 5.0;
       }
     }
 
-    // Distant aircraft whoosh near Zhuliany / Boryspil
-    const nearAirport = Math.hypot(x + 330, z + 270) < 90 || Math.hypot(x - 340, z - 186) < 90;
-    if (nearAirport) {
+    // Distant aircraft whoosh near Zhuliany / Boryspil / Aviation Museum
+    const nearAirport =
+      Math.hypot(x + 330, z + 270) < 95 ||
+      Math.hypot(x - 340, z - 186) < 90 ||
+      Math.hypot(x + 466, z + 268) < 58;
+    if (nearAirport && ambGain > 0.01) {
       this.jetTimer -= dt;
       if (this.jetTimer <= 0) {
-        this.playTone(110, 3.0, 0.045, 'sawtooth');
+        this.playTone(110, 3.0, 0.045 * ambGain, 'sawtooth');
         this.jetTimer = 7.5;
+      }
+    }
+
+    // Chornobyl Geiger counter crackling (intensifies closer to the Sarcophagus at -546, 432!)
+    if (geigerEnabled && sfxGain > 0.01) {
+      const distCz = Math.hypot(x + 508, z - 468);
+      if (distCz < 130) {
+        const distArch = Math.hypot(x + 546, z - 432);
+        const radIntensity = Math.max(0.15, Math.min(1.0, 1.15 - distArch / 120));
+        this.geigerTimer -= dt;
+        if (this.geigerTimer <= 0) {
+          this.playGeigerClick((0.08 + radIntensity * 0.14) * sfxGain);
+          if (radIntensity > 0.65 && Math.random() < 0.45) {
+            this.playGeigerClick(0.09 * sfxGain);
+          }
+          const minInterval = 0.045 + (1 - radIntensity) * 0.24;
+          const jitter = Math.random() * (0.14 + (1 - radIntensity) * 0.35);
+          this.geigerTimer = minInterval + jitter;
+        }
       }
     }
   }

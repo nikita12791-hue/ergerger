@@ -781,6 +781,7 @@ export function KyivViewport({
         'KyivLivingCityUpgrade',
         'NightClubAndLivingEvents',
         'KyivExpansion3',
+        'KyivExpansion4',
       ],
       alwaysVisibleTileRoots: ['KyivTerrain'],
       tileSize: isMobileDevice ? 520 : 460,
@@ -1308,7 +1309,19 @@ export function KyivViewport({
               ? 1.7
               : 1.0;
       snowfall.setDensityFactor(densityFactor);
-      kyivAudio.setVolumes(s.musicVolume, s.sfxVolume);
+      kyivAudio.setVolumes(s.musicVolume, s.sfxVolume, s.radioVolume, s.cityAmbientVolume);
+      const b = Math.max(0.75, Math.min(1.35, s.brightness ?? 1.0));
+      const gradeFilter =
+        s.colorGrade === 'gta_sa'
+          ? `brightness(${(b * 1.03).toFixed(2)}) saturate(1.22) contrast(1.07) sepia(0.14)`
+          : s.colorGrade === 'frost_cinema'
+            ? `brightness(${b.toFixed(2)}) saturate(0.84) contrast(1.12) hue-rotate(-6deg)`
+            : s.colorGrade === 'night_neon'
+              ? `brightness(${(b * 1.02).toFixed(2)}) saturate(1.38) contrast(1.14)`
+              : Math.abs(b - 1.0) > 0.01
+                ? `brightness(${b.toFixed(2)})`
+                : 'none';
+      canvas.style.filter = gradeFilter;
     };
     applySettingsRef.current = applyRuntimeSettings;
     applyRuntimeSettings(settingsRef.current);
@@ -2054,7 +2067,8 @@ export function KyivViewport({
       } else {
         yaw -= dx * 0.0045 * sens;
       }
-      pitch = THREE.MathUtils.clamp(pitch - dy * 0.0038 * sens, -0.75, 0.78);
+      const invY = settingsRef.current.invertCameraY ? -1 : 1;
+      pitch = THREE.MathUtils.clamp(pitch - dy * 0.0038 * sens * invY, -0.75, 0.78);
     };
     const handlePointerUp = (e: PointerEvent) => {
       if (e.pointerId === activePointerId) {
@@ -4508,8 +4522,19 @@ export function KyivViewport({
     }
 
     let tickErrorCount = 0;
+    let lastTickMs = 0;
     function tick() {
       if (disposed || contextLost) return;
+      const fpsLimit = settingsRef.current.fpsLimit;
+      if (fpsLimit > 0 && !isSoftwareGl) {
+        const nowMs = performance.now();
+        const minGap = 1000 / fpsLimit - 1.2;
+        if (lastTickMs > 0 && nowMs - lastTickMs < minGap) {
+          frameId = requestAnimationFrame(tick);
+          return;
+        }
+        lastTickMs = nowMs;
+      }
       try {
       const rawDt = clock.getDelta();
       const dt = Math.min(rawDt, 0.08);
@@ -5266,8 +5291,8 @@ export function KyivViewport({
       kyivAudio.updateFunicularHum(funicular.speedFactor, isRidingFunicular);
 
       // 2. Smooth 4-phase Time-of-day (morning -> day -> dusk -> night) & auto cycle
-      if (autoTimeCycle) {
-        autoTimeAccum += dt;
+      if (autoTimeCycle && settingsRef.current.timeCycleSpeed > 0) {
+        autoTimeAccum += dt * settingsRef.current.timeCycleSpeed;
         if (autoTimeAccum >= 22.0) {
           autoTimeAccum = 0;
           const order: TimeOfDay[] = ['morning', 'day', 'dusk', 'night'];
@@ -6047,6 +6072,7 @@ export function KyivViewport({
         isNightOrDuskNow,
         () => ambientAudio.playCarHorn(),
         viewRefPos,
+        settingsRef.current.trafficDensity,
       );
       popDtAccum = 0;
       popThrottleTick = 0;
@@ -6228,7 +6254,15 @@ export function KyivViewport({
       }
 
       // 4c. Location-aware District Ambient Audio
-      ambientAudio.update(dt, playerPos.x, playerPos.z, soundEnabledRef.current);
+      ambientAudio.update(
+        dt,
+        playerPos.x,
+        playerPos.z,
+        soundEnabledRef.current,
+        settingsRef.current.cityAmbientVolume,
+        settingsRef.current.sfxVolume,
+        settingsRef.current.geigerEnabled,
+      );
 
       // 4d. Ice Drift / Snowmobile Neon Ring Challenge
       if (driftTimerActive) {
@@ -6338,7 +6372,7 @@ export function KyivViewport({
         );
       } else if (isDrivingCar) {
         const camYaw = car.heading + driveCamOrbit;
-        const chaseDist = 7.4;
+        const chaseDist = 7.4 * (settingsRef.current.cameraDistanceMult ?? 1.0);
         const fx = -Math.sin(camYaw);
         const fz = -Math.cos(camYaw);
         _desiredCamPos.set(
@@ -6405,7 +6439,7 @@ export function KyivViewport({
                       ? 2.55
                       : zone.onBankRooftop
                         ? 4.3
-                        : 5.2;
+                        : 5.2 * (settingsRef.current.cameraDistanceMult ?? 1.0);
           const camBaseHeight = metroRideTimer > 0 ? 1.68 : isRidingShip ? 3.4 : zone.inInterior ? 1.88 : 2.2;
           const rawCamX = playerPos.x - lookDirX * camDist;
           const rawCamZ = playerPos.z - lookDirZ * camDist;
@@ -6468,13 +6502,14 @@ export function KyivViewport({
         camera.lookAt(_smoothLookAt);
       }
 
+      const baseUserFov = Math.max(50, Math.min(95, settingsRef.current.cameraFov ?? 68));
       const targetFov = usingTelescope
         ? 14
         : photoMode
           ? photoFov
           : isDrivingCar
-            ? 62 + Math.min(8, Math.abs(car.speed) * 0.45)
-            : 62;
+            ? baseUserFov + Math.min(10, Math.abs(car.speed) * 0.48)
+            : baseUserFov;
       const isFlyingView =
         usingTelescope || isFlyingPlane || isFlyingHeli || isFlyingBalloon || isParachuting || archZiplineTimer > 0 || (isDroneMode && dronePos.y > 55);
       const userDrawDist = Math.max(250, Math.min(2400, settingsRef.current.drawDistance));

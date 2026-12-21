@@ -557,28 +557,44 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   const raceLightMat = track(new THREE.MeshBasicMaterial({ color: 0xef4444 }));
   markMutableMaterial(raceLightMat);
   const raceLights: THREE.Mesh[] = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
+    const housing = new THREE.Mesh(track(new THREE.BoxGeometry(1.15, 1.85, 0.7)), steelMat);
+    housing.position.set(gantryX - 4.8 + i * 2.4, 8.2, chZ + 0.65);
     const bulb = new THREE.Mesh(track(new THREE.SphereGeometry(0.42, 8, 8)), raceLightMat);
-    bulb.position.set(gantryX - 3.6 + i * 2.4, 8.3, chZ + 0.7);
-    chGrp.add(bulb);
+    bulb.position.set(gantryX - 4.8 + i * 2.4, 8.2, chZ + 0.96);
+    chGrp.add(housing, bulb);
     raceLights.push(bulb);
   }
 
-  // Pit-Lane Garages inside east infield
+  // Pit-Lane Garages inside east infield + overhang canopy + numbered box banners + pit wall
   const pitRoof = new THREE.Mesh(track(new THREE.BoxGeometry(10, 0.9, 36)), redMat);
   pitRoof.position.set(chX + 30, 5.2, chZ);
+  const pitCanopy = new THREE.Mesh(track(new THREE.BoxGeometry(4.4, 0.35, 36)), steelMat);
+  pitCanopy.position.set(chX + 36.8, 4.65, chZ);
   const pitBody = new THREE.Mesh(track(new THREE.BoxGeometry(9.2, 5.0, 34)), whiteMat);
   pitBody.position.set(chX + 30, 2.5, chZ);
-  chGrp.add(pitRoof, pitBody);
+  const pitWall = new THREE.Mesh(track(new THREE.BoxGeometry(0.65, 1.25, 34)), concreteMat);
+  pitWall.position.set(chX + 41.2, 0.65, chZ);
+  chGrp.add(pitRoof, pitCanopy, pitBody, pitWall);
   addBoxCollider(chX + 30, chZ, 10, 35, 5.8);
+  addBoxCollider(chX + 41.2, chZ, 0.8, 34, 1.4);
   for (let g = 0; g < 4; g++) {
     const door = new THREE.Mesh(track(new THREE.PlaneGeometry(6.2, 3.6)), darkConcreteMat);
     door.position.set(chX + 34.65, 1.9, chZ - 12 + g * 8);
     door.rotation.y = Math.PI / 2;
-    chGrp.add(door);
+    const boxTex = track(
+      makeSignTexture(`BOX 0${g + 1}`, 'PIT LANE', '#0f172a', '#ef4444', '#f8fafc', '#fde047'),
+    );
+    const boxBanner = new THREE.Mesh(
+      track(new THREE.PlaneGeometry(5.6, 1.25)),
+      track(new THREE.MeshBasicMaterial({ map: boxTex })),
+    );
+    boxBanner.position.set(chX + 39.06, 4.65, chZ - 12 + g * 8);
+    boxBanner.rotation.y = Math.PI / 2;
+    chGrp.add(door, boxBanner);
   }
 
-  // Grandstand Bleachers on East outside
+  // Grandstand Bleachers on East outside + instanced colored seats & spectator silhouettes
   const standX = chX + 71;
   for (let tier = 0; tier < 4; tier++) {
     const step = new THREE.Mesh(
@@ -588,10 +604,113 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
     step.position.set(standX + tier * 2.2, (1.1 + tier * 0.9) / 2, chZ);
     chGrp.add(step);
   }
+  const seatCount = 4 * 16;
+  const seatInst = new THREE.InstancedMesh(track(new THREE.BoxGeometry(0.65, 0.55, 0.7)), yellowMat, seatCount);
+  const specGeo = track(new THREE.CylinderGeometry(0.28, 0.34, 1.45, 6));
+  const specMat = track(new THREE.MeshLambertMaterial({ color: 0x334155 }));
+  const specInst = new THREE.InstancedMesh(specGeo, specMat, 36);
+  let sIdx = 0;
+  let spIdx = 0;
+  for (let tier = 0; tier < 4; tier++) {
+    const sy = 1.1 + tier * 0.9;
+    for (let c = 0; c < 16; c++) {
+      dummy.position.set(standX + tier * 2.2 - 0.5, sy + 0.25, chZ - 16.5 + c * 2.2);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      seatInst.setMatrixAt(sIdx++, dummy.matrix);
+      if ((tier + c * 3) % 2 === 0 && spIdx < 36) {
+        dummy.position.set(standX + tier * 2.2 - 0.3, sy + 0.9, chZ - 16.5 + c * 2.2);
+        dummy.updateMatrix();
+        specInst.setMatrixAt(spIdx++, dummy.matrix);
+      }
+    }
+  }
+  seatInst.instanceMatrix.needsUpdate = true;
+  specInst.count = spIdx;
+  specInst.instanceMatrix.needsUpdate = true;
   const canopy = new THREE.Mesh(track(new THREE.BoxGeometry(10.5, 0.4, 40)), whiteMat);
   canopy.position.set(standX + 3.3, 8.6, chZ);
-  chGrp.add(canopy);
+  chGrp.add(seatInst, specInst, canopy);
   addBoxCollider(standX + 3.3, chZ, 9.5, 38, 8.8);
+
+  // Additional stacked tire barriers along tight infield & west hairpin corners
+  const stackRedInst = new THREE.InstancedMesh(track(new THREE.CylinderGeometry(0.68, 0.68, 0.85, 8)), redMat, 24);
+  const stackWhiteInst = new THREE.InstancedMesh(track(new THREE.CylinderGeometry(0.68, 0.68, 0.85, 8)), whiteMat, 24);
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const tx = chX + Math.cos(a) * 39.2;
+    const tz = chZ + Math.sin(a) * 51.2;
+    dummy.position.set(tx, 0.48, tz);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    stackRedInst.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(tx, 1.32, tz);
+    dummy.updateMatrix();
+    stackWhiteInst.setMatrixAt(i, dummy.matrix);
+  }
+  stackRedInst.instanceMatrix.needsUpdate = true;
+  stackWhiteInst.instanceMatrix.needsUpdate = true;
+  chGrp.add(stackRedInst, stackWhiteInst);
+
+  // Trackside Fuel Station «АЗС · ЧАЙКА» (north of approach road)
+  const azsX = chX + 96;
+  const azsZ = chZ - 20;
+  const azsApron = new THREE.Mesh(track(new THREE.BoxGeometry(20, 0.14, 15)), concreteMat);
+  azsApron.position.set(azsX, 0.09, azsZ);
+  const azsCanopy = new THREE.Mesh(track(new THREE.BoxGeometry(18, 0.85, 11)), redMat);
+  azsCanopy.position.set(azsX, 5.2, azsZ);
+  const azsFascia = new THREE.Mesh(track(new THREE.BoxGeometry(18.2, 0.35, 11.2)), warmGlowMat);
+  azsFascia.position.set(azsX, 4.59, azsZ);
+  const azsSignTex = track(makeSignTexture('АЗС · ЧАЙКА 98/100', 'ПАЛЬНЕ · ПІТ-СТОП', '#7f1d1d', '#fde047', '#ffffff', '#fde047'));
+  const azsSign = new THREE.Mesh(
+    track(new THREE.PlaneGeometry(14, 2.5)),
+    track(new THREE.MeshBasicMaterial({ map: azsSignTex })),
+  );
+  azsSign.position.set(azsX, 5.4, azsZ + 5.68);
+  chGrp.add(azsApron, azsCanopy, azsFascia, azsSign);
+  for (const dx of [-7, 7]) {
+    for (const dz of [-4, 4]) {
+      const col = new THREE.Mesh(track(new THREE.BoxGeometry(0.55, 5.0, 0.55)), whiteMat);
+      col.position.set(azsX + dx, 2.5, azsZ + dz);
+      chGrp.add(col);
+    }
+  }
+  for (const px of [-3.5, 3.5]) {
+    const pump = new THREE.Mesh(track(new THREE.BoxGeometry(1.1, 2.1, 0.85)), whiteMat);
+    pump.position.set(azsX + px, 1.1, azsZ);
+    const screen = new THREE.Mesh(track(new THREE.BoxGeometry(0.75, 0.5, 0.9)), cyanGlowMat);
+    screen.position.set(azsX + px, 1.65, azsZ);
+    chGrp.add(pump, screen);
+  }
+  addBoxCollider(azsX - 7, azsZ, 0.8, 8.5, 5.0);
+  addBoxCollider(azsX + 7, azsZ, 0.8, 8.5, 5.0);
+
+  // Trackside Service Bay «СТО · ЧАЙКА» (south of approach road)
+  const stoX = chX + 96;
+  const stoZ = chZ + 22;
+  const stoBody = new THREE.Mesh(track(new THREE.BoxGeometry(18, 5.6, 12)), whiteMat);
+  stoBody.position.set(stoX, 2.8, stoZ);
+  const stoRoof = new THREE.Mesh(track(new THREE.BoxGeometry(19, 0.65, 13)), steelMat);
+  stoRoof.position.set(stoX, 5.8, stoZ);
+  const stoStripe = new THREE.Mesh(track(new THREE.BoxGeometry(18.2, 0.5, 12.2)), yellowMat);
+  stoStripe.position.set(stoX, 4.9, stoZ);
+  const stoDoorL = new THREE.Mesh(track(new THREE.PlaneGeometry(5.8, 3.9)), darkConcreteMat);
+  stoDoorL.position.set(stoX - 4.2, 2.0, stoZ - 6.08);
+  stoDoorL.rotation.y = Math.PI;
+  const stoDoorR = new THREE.Mesh(track(new THREE.PlaneGeometry(5.8, 3.9)), darkConcreteMat);
+  stoDoorR.position.set(stoX + 4.2, 2.0, stoZ - 6.08);
+  stoDoorR.rotation.y = Math.PI;
+  const stoSignTex = track(makeSignTexture('СТО · ЧАЙКА МОТОРС', 'ШИНОМОНТАЖ · РЕМОНТ · БАЛАНС', '#0f172a', '#eab308', '#fde047', '#f8fafc'));
+  const stoSign = new THREE.Mesh(
+    track(new THREE.PlaneGeometry(14, 2.6)),
+    track(new THREE.MeshBasicMaterial({ map: stoSignTex })),
+  );
+  stoSign.position.set(stoX, 6.2, stoZ - 6.6);
+  stoSign.rotation.y = Math.PI;
+  chGrp.add(stoBody, stoRoof, stoStripe, stoDoorL, stoDoorR, stoSign);
+  addBoxCollider(stoX, stoZ, 18.2, 12.2, 6.0);
 
   // Checkpoint marker pylons (CP1 North, CP2 West, CP3 South) — visual guides for lap timer
   const cpCoords: [number, number][] = [
@@ -985,6 +1104,75 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   trPineInst.instanceMatrix.needsUpdate = true;
   ruGrp.add(trTrunkInst, trPineInst);
 
+  // Boat Rental Pier («ПРОКАТ ЧОВНІВ») on west inner shore of Rusanivka Island overlooking the lit fountain canal!
+  const pierX = ruX - 38.5;
+  const pierZ = ruZ + 22;
+  const woodDeckMat = track(new THREE.MeshLambertMaterial({ color: 0x7c5434 }));
+  const pierDeck = new THREE.Mesh(track(new THREE.BoxGeometry(9.6, 0.32, 6.2)), woodDeckMat);
+  pierDeck.position.set(pierX, 0.42, pierZ);
+  const pierPostGeo = track(new THREE.CylinderGeometry(0.18, 0.22, 1.6, 6));
+  for (const dx of [-4.2, 0, 4.2]) {
+    for (const dz of [-2.8, 2.8]) {
+      const pile = new THREE.Mesh(pierPostGeo, trunkMat);
+      pile.position.set(pierX + dx, 0.25, pierZ + dz);
+      ruGrp.add(pile);
+    }
+  }
+  const pierLampL = new THREE.Mesh(track(new THREE.SphereGeometry(0.28, 8, 8)), warmGlowMat);
+  pierLampL.position.set(pierX - 4.2, 2.55, pierZ - 2.8);
+  const pierLampR = new THREE.Mesh(track(new THREE.SphereGeometry(0.28, 8, 8)), warmGlowMat);
+  pierLampR.position.set(pierX - 4.2, 2.55, pierZ + 2.8);
+  const pierPoleL = new THREE.Mesh(track(new THREE.CylinderGeometry(0.08, 0.1, 1.9, 6)), steelMat);
+  pierPoleL.position.set(pierX - 4.2, 1.5, pierZ - 2.8);
+  const pierPoleR = new THREE.Mesh(track(new THREE.CylinderGeometry(0.08, 0.1, 1.9, 6)), steelMat);
+  pierPoleR.position.set(pierX - 4.2, 1.5, pierZ + 2.8);
+  const pierSignTex = track(
+    makeSignTexture('ПРОКАТ ЧОВНІВ', 'КАТАМАРАНИ · ПРОГУЛЯНКИ', '#0c4a6e', '#38bdf8', '#f8fafc', '#fde047'),
+  );
+  const pierSign = new THREE.Mesh(
+    track(new THREE.PlaneGeometry(5.6, 1.6)),
+    track(new THREE.MeshBasicMaterial({ map: pierSignTex })),
+  );
+  pierSign.position.set(pierX + 4.0, 2.9, pierZ);
+  pierSign.rotation.y = Math.PI / 2;
+  const pierSignBack = new THREE.Mesh(
+    track(new THREE.PlaneGeometry(5.6, 1.6)),
+    track(new THREE.MeshBasicMaterial({ map: pierSignTex })),
+  );
+  pierSignBack.position.set(pierX + 3.9, 2.9, pierZ);
+  pierSignBack.rotation.y = -Math.PI / 2;
+  const pierArchPostL = new THREE.Mesh(track(new THREE.CylinderGeometry(0.11, 0.13, 3.0, 6)), steelMat);
+  pierArchPostL.position.set(pierX + 3.95, 1.5, pierZ - 2.5);
+  const pierArchPostR = new THREE.Mesh(track(new THREE.CylinderGeometry(0.11, 0.13, 3.0, 6)), steelMat);
+  pierArchPostR.position.set(pierX + 3.95, 1.5, pierZ + 2.5);
+  ruGrp.add(pierDeck, pierPoleL, pierPoleR, pierLampL, pierLampR, pierSign, pierSignBack, pierArchPostL, pierArchPostR);
+
+  // 3 gently bobbing moored boats / pedal catamarans along the pier
+  const pierBoats: { group: THREE.Group; baseY: number; phase: number }[] = [];
+  const boatColors = [0xf8fafc, 0x0ea5e9, 0xf59e0b];
+  boatColors.forEach((hex, idx) => {
+    const bg = new THREE.Group();
+    const hull = new THREE.Mesh(
+      track(new THREE.BoxGeometry(2.1, 0.52, 4.4)),
+      track(new THREE.MeshLambertMaterial({ color: hex })),
+    );
+    hull.position.y = 0.2;
+    const seat = new THREE.Mesh(track(new THREE.BoxGeometry(1.6, 0.25, 0.85)), woodDeckMat);
+    seat.position.set(0, 0.5, 0.2);
+    const canopyMat = track(new THREE.MeshLambertMaterial({ color: idx === 1 ? 0xfef3c7 : 0x1e3a8a }));
+    const shade = new THREE.Mesh(track(new THREE.BoxGeometry(1.85, 0.12, 2.2)), canopyMat);
+    shade.position.set(0, 1.45, 0.1);
+    bg.add(hull, seat);
+    if (idx > 0) bg.add(shade);
+    const bz = pierZ - 5.2 + idx * 5.2;
+    const bx = pierX - 6.6;
+    bg.position.set(bx, 0.15, bz);
+    bg.rotation.y = (idx - 1) * 0.14;
+    markDynamic(bg);
+    ruGrp.add(bg);
+    pierBoats.push({ group: bg, baseY: 0.15, phase: idx * 1.9 });
+  });
+
   shopZones.push({
     x: ruX,
     y: 0.4,
@@ -1228,6 +1416,129 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   barrelInst.instanceMatrix.needsUpdate = true;
   czGrp.add(barrelInst);
 
+  // Palace of Culture «ДК Енергетик» (brutalist white-grey Pripyat landmark with colonnade & mosaic!)
+  const dkX = czX + 36;
+  const dkZ = czZ + 2;
+  const dkSteps = new THREE.Mesh(track(new THREE.BoxGeometry(26, 0.8, 18)), ruGraniteMatCap);
+  dkSteps.position.set(dkX, 0.4, dkZ);
+  const dkBody = new THREE.Mesh(track(new THREE.BoxGeometry(22, 11.5, 14)), track(new THREE.MeshLambertMaterial({ map: cloneTiledTex(pripyatBaseTex, 2, 1), color: 0xe6e8e3 })));
+  dkBody.position.set(dkX, 6.2, dkZ);
+  const dkCornice = new THREE.Mesh(track(new THREE.BoxGeometry(24, 1.5, 16)), darkConcreteMat);
+  dkCornice.position.set(dkX, 12.2, dkZ);
+  const dkGlass = new THREE.Mesh(track(new THREE.PlaneGeometry(17, 6.2)), steelMat);
+  dkGlass.position.set(dkX, 5.2, dkZ - 7.06);
+  dkGlass.rotation.y = Math.PI;
+  const dkSignTex = track(makeSignTexture('ПК «ЕНЕРГЕТИК»', 'ПАЛАЦ КУЛЬТУРИ · ПРИП’ЯТЬ', '#1f2937', '#94a3b8', '#f8fafc', '#cbd5e1'));
+  const dkSign = new THREE.Mesh(
+    track(new THREE.PlaneGeometry(15, 3.0)),
+    track(new THREE.MeshBasicMaterial({ map: dkSignTex })),
+  );
+  dkSign.position.set(dkX, 13.8, dkZ - 7.2);
+  dkSign.rotation.y = Math.PI;
+  czGrp.add(dkSteps, dkBody, dkCornice, dkGlass, dkSign);
+  for (let c = 0; c < 6; c++) {
+    const col = new THREE.Mesh(track(new THREE.BoxGeometry(0.95, 11.0, 0.95)), whiteMat);
+    col.position.set(dkX - 9.5 + c * 3.8, 5.9, dkZ - 8.2);
+    czGrp.add(col);
+  }
+  addBoxCollider(dkX, dkZ, 23, 15, 12.5);
+
+  // Abandoned Kindergarten («ДИТСАДОК») with rusty swing set & sandbox
+  const kgX = czX + 36;
+  const kgZ = czZ - 24;
+  const kgBody = new THREE.Mesh(
+    track(new THREE.BoxGeometry(16, 6.0, 10)),
+    track(new THREE.MeshLambertMaterial({ map: cloneTiledTex(pripyatBaseTex, 2, 1), color: 0xc8bfb0 })),
+  );
+  kgBody.position.set(kgX, 3.0, kgZ);
+  const kgRoof = new THREE.Mesh(track(new THREE.BoxGeometry(16.8, 0.6, 10.8)), czSteelDarkMat);
+  kgRoof.position.set(kgX, 6.2, kgZ);
+  const kgSignTex = track(makeSignTexture('ДИТСАДОК №4', 'ЗАКИНУТА ЗОНА', '#3f3f46', '#eab308', '#fde047', '#d4d4d8'));
+  const kgSign = new THREE.Mesh(
+    track(new THREE.PlaneGeometry(7.2, 1.9)),
+    track(new THREE.MeshBasicMaterial({ map: kgSignTex })),
+  );
+  kgSign.position.set(kgX, 4.9, kgZ + 5.15);
+  kgSign.rotation.z = -0.09; // crooked weathered sign
+  // Rusty swing frame & concrete sandbox outside
+  const rustMat = track(new THREE.MeshLambertMaterial({ color: 0x7c4a32 }));
+  const swTop = new THREE.Mesh(track(new THREE.CylinderGeometry(0.09, 0.09, 4.4, 6)).rotateZ(Math.PI / 2), rustMat);
+  swTop.position.set(kgX - 11, 2.8, kgZ);
+  const swLeg1 = new THREE.Mesh(track(new THREE.CylinderGeometry(0.08, 0.1, 3.0, 5)), rustMat);
+  swLeg1.position.set(kgX - 13, 1.4, kgZ);
+  const swLeg2 = new THREE.Mesh(track(new THREE.CylinderGeometry(0.08, 0.1, 3.0, 5)), rustMat);
+  swLeg2.position.set(kgX - 9, 1.4, kgZ);
+  const sandbox = new THREE.Mesh(track(new THREE.BoxGeometry(4.2, 0.45, 4.2)), darkConcreteMat);
+  sandbox.position.set(kgX - 11, 0.25, kgZ + 6.0);
+  czGrp.add(kgBody, kgRoof, kgSign, swTop, swLeg1, swLeg2, sandbox);
+  addBoxCollider(kgX, kgZ, 16.4, 10.4, 6.4);
+
+  // Abandoned Soviet LAZ/Ikarus Buses & Military Truck near checkpoint & Sarcophagus
+  const buildRustyBus = (bx: number, bz: number, rotY: number) => {
+    const bg = new THREE.Group();
+    const body = new THREE.Mesh(track(new THREE.BoxGeometry(3.0, 2.8, 10.5)), rustMat);
+    body.position.y = 1.9;
+    const roof = new THREE.Mesh(track(new THREE.BoxGeometry(2.9, 0.25, 10.2)), darkConcreteMat);
+    roof.position.y = 3.35;
+    const stripe = new THREE.Mesh(track(new THREE.BoxGeometry(3.06, 0.45, 10.55)), yellowMat);
+    stripe.position.y = 1.6;
+    const winBand = new THREE.Mesh(track(new THREE.BoxGeometry(3.08, 0.9, 9.4)), steelMat);
+    winBand.position.y = 2.55;
+    const wheelGeo = track(new THREE.CylinderGeometry(0.55, 0.55, 0.4, 8).rotateZ(Math.PI / 2));
+    for (const wz of [-3.3, 3.3]) {
+      for (const wx of [-1.45, 1.45]) {
+        const wh = new THREE.Mesh(wheelGeo, tireMat);
+        wh.position.set(wx, 0.55, wz);
+        bg.add(wh);
+      }
+    }
+    bg.add(body, roof, stripe, winBand);
+    bg.position.set(bx, 0.08, bz);
+    bg.rotation.y = rotY;
+    czGrp.add(bg);
+    addBoxCollider(bx, bz, 3.4, 10.5, 3.5);
+  };
+  buildRustyBus(czX + 46, czZ + 28, 0.45);
+  buildRustyBus(czX + 8, czZ - 26, -1.15);
+
+  // Abandoned armored truck silhouette near Sarcophagus perimeter
+  const trkX = czX - 10;
+  const trkZ = czZ - 32;
+  const trkGrp = new THREE.Group();
+  const oliveMat = track(new THREE.MeshLambertMaterial({ color: 0x4b5842 }));
+  const trkHull = new THREE.Mesh(track(new THREE.BoxGeometry(2.9, 1.65, 6.8)), oliveMat);
+  trkHull.position.y = 1.3;
+  const trkCab = new THREE.Mesh(track(new THREE.BoxGeometry(2.5, 1.1, 2.3)), oliveMat);
+  trkCab.position.set(0, 2.45, 1.6);
+  const trkWhGeo = track(new THREE.CylinderGeometry(0.58, 0.58, 0.48, 8).rotateZ(Math.PI / 2));
+  for (const wz of [-2.2, 0.1, 2.3]) {
+    for (const wx of [-1.45, 1.45]) {
+      const wh = new THREE.Mesh(trkWhGeo, tireMat);
+      wh.position.set(wx, 0.58, wz);
+      trkGrp.add(wh);
+    }
+  }
+  trkGrp.add(trkHull, trkCab);
+  trkGrp.position.set(trkX, 0.08, trkZ);
+  trkGrp.rotation.y = 0.72;
+  czGrp.add(trkGrp);
+  addBoxCollider(trkX, trkZ, 3.4, 6.8, 3.0);
+
+  // Flickering eerie streetlamp bulbs along Pripyat avenue (zero PointLights, pure MeshBasicMaterial flicker!)
+  const flickerBulbs: { mat: THREE.MeshBasicMaterial; phase: number }[] = [];
+  for (let i = 0; i < 6; i++) {
+    const lx = czX - 18 + (i % 3) * 24;
+    const lz = czZ + (i < 3 ? -8 : 16);
+    const pole = new THREE.Mesh(track(new THREE.CylinderGeometry(0.11, 0.16, 7.6, 6)), czSteelDarkMat);
+    pole.position.set(lx, 3.8, lz);
+    const bMat = track(new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+    markMutableMaterial(bMat);
+    const bulb = new THREE.Mesh(track(new THREE.BoxGeometry(0.85, 0.3, 0.45)), bMat);
+    bulb.position.set(lx, 7.6, lz);
+    czGrp.add(pole, bulb);
+    flickerBulbs.push({ mat: bMat, phase: i * 1.73 });
+  }
+
   // Dedicated Atmospheric Metro Station Entrance «М ЧОРНОБИЛЬ» (at -458, 418)
   const mX = -458;
   const mZ = 418;
@@ -1306,16 +1617,16 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
 
   return {
     update: (dt: number, elapsed: number, playerPos: THREE.Vector3) => {
-      // Chaika start gantry lights (distance-gated)
-      if ((playerPos.x - chX) ** 2 + (playerPos.z - chZ) ** 2 < 240 * 240) {
-        const phase = Math.floor(elapsed * 1.4) % 5;
-        raceLightMat.color.setHex(phase === 4 ? 0x22c55e : 0xef4444);
+      // Chaika 5-light F1 start gantry sequence (distance-gated)
+      if ((playerPos.x - chX) ** 2 + (playerPos.z - chZ) ** 2 < 260 * 260) {
+        const phase = Math.floor(elapsed * 1.35) % 6;
+        raceLightMat.color.setHex(phase === 5 ? 0x22c55e : 0xef4444);
         for (let i = 0; i < raceLights.length; i++) {
-          raceLights[i].visible = phase === 4 || i <= phase;
+          raceLights[i].visible = phase === 5 || i <= phase;
         }
       }
 
-      // Rusanivka dancing fountains + gently rippling canal water (distance-gated)
+      // Rusanivka dancing fountains + gently rippling canal water + bobbing pier boats (distance-gated)
       if ((playerPos.x - ruX) ** 2 + (playerPos.z - ruZ) ** 2 < 320 * 320) {
         ruWaterTex.offset.x += dt * 0.035;
         ruWaterTex.offset.y += dt * 0.022;
@@ -1331,9 +1642,14 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
           fountainColorMats[i].color.copy(_fCol);
           (f.halo.material as THREE.MeshBasicMaterial).color.copy(_fCol);
         }
+        for (let i = 0; i < pierBoats.length; i++) {
+          const b = pierBoats[i];
+          b.group.position.y = b.baseY + Math.sin(elapsed * 1.8 + b.phase) * 0.09;
+          b.group.rotation.z = Math.sin(elapsed * 1.3 + b.phase) * 0.04;
+        }
       }
 
-      // Chornobyl eerie creaking wheel + drifting mist + chimney beacon
+      // Chornobyl eerie creaking wheel + drifting mist + chimney beacon + flickering lamps
       const distCzSq = (playerPos.x - czX) ** 2 + (playerPos.z - czZ) ** 2;
       if (distCzSq < 480 * 480) {
         fwPivot.rotation.x += dt * 0.045;
@@ -1342,6 +1658,11 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
           const mc = mistClouds[i];
           mc.mesh.position.x = mc.baseX + Math.sin(elapsed * mc.speed + mc.phase) * 9;
           mc.mesh.position.z = mc.baseZ + Math.cos(elapsed * mc.speed * 0.8 + mc.phase) * 7;
+        }
+        for (let i = 0; i < flickerBulbs.length; i++) {
+          const fl = flickerBulbs[i];
+          const v = Math.sin(elapsed * 9.5 + fl.phase) * Math.sin(elapsed * 3.1 + fl.phase * 2.0);
+          fl.mat.color.setHex(v > 0.15 ? 0xfbbf24 : v > -0.35 ? 0x6b4e16 : 0x1e2022);
         }
       }
     },

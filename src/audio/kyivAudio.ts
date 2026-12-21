@@ -36,8 +36,10 @@ class KyivAudioEngine {
   private concertMaster: GainNode | null = null;
   private concertStep = 0;
 
-  // Separate Music & SFX mix buses + Helicopter rotor synth
+  // Separate Music, Radio, Ambient & SFX mix buses + Helicopter rotor synth
   private musicVolume = 0.75;
+  private radioVolume = 0.75;
+  private ambientVolume = 0.7;
   private sfxVolume = 0.85;
   private musicBus: GainNode | null = null;
   private sfxBus: GainNode | null = null;
@@ -45,15 +47,23 @@ class KyivAudioEngine {
   private heliOsc: OscillatorNode | null = null;
   private heliLfo: OscillatorNode | null = null;
 
-  public setVolumes(musicVol: number, sfxVol: number): void {
+  public setVolumes(musicVol: number, sfxVol: number, radioVol?: number, ambientVol?: number): void {
     this.musicVolume = Math.max(0, Math.min(1, musicVol));
     this.sfxVolume = Math.max(0, Math.min(1, sfxVol));
+    if (typeof radioVol === 'number') this.radioVolume = Math.max(0, Math.min(1, radioVol));
+    if (typeof ambientVol === 'number') this.ambientVolume = Math.max(0, Math.min(1, ambientVol));
     if (this.ctx) {
       if (this.musicBus) {
         this.musicBus.gain.setTargetAtTime(this.musicVolume, this.ctx.currentTime, 0.08);
       }
       if (this.sfxBus) {
         this.sfxBus.gain.setTargetAtTime(this.sfxVolume, this.ctx.currentTime, 0.08);
+      }
+      if (this.radioMaster) {
+        this.radioMaster.gain.setTargetAtTime(0.2 * this.radioVolume, this.ctx.currentTime, 0.08);
+      }
+      if (this.windGain && this.enabled) {
+        this.windGain.gain.setTargetAtTime(0.038 * this.ambientVolume, this.ctx.currentTime, 0.2);
       }
     }
   }
@@ -218,7 +228,7 @@ class KyivAudioEngine {
     }
 
     const master = ctx.createGain();
-    master.gain.value = 0.18;
+    master.gain.value = 0.2 * this.radioVolume;
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
     lp.frequency.value = cleanIdx === 1 ? 2100 : 4200;

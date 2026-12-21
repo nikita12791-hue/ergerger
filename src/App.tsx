@@ -82,6 +82,27 @@ function loadInitialSettings(): GameSettings {
         typeof parsed.fogEnabled === 'boolean'
           ? parsed.fogEnabled
           : defaults.fogEnabled,
+      fpsLimit: parsed.fpsLimit === 30 || parsed.fpsLimit === 60 || parsed.fpsLimit === 0 ? parsed.fpsLimit : defaults.fpsLimit,
+      trafficDensity: clampNum(parsed.trafficDensity, 0, 1.5, defaults.trafficDensity),
+      colorGrade:
+        parsed.colorGrade === 'standard' ||
+        parsed.colorGrade === 'gta_sa' ||
+        parsed.colorGrade === 'frost_cinema' ||
+        parsed.colorGrade === 'night_neon'
+          ? parsed.colorGrade
+          : defaults.colorGrade,
+      brightness: clampNum(parsed.brightness, 0.75, 1.35, defaults.brightness),
+      timeCycleSpeed: clampNum(parsed.timeCycleSpeed, 0, 3, defaults.timeCycleSpeed),
+      cameraFov: clampNum(parsed.cameraFov, 50, 95, defaults.cameraFov),
+      cameraDistanceMult: clampNum(parsed.cameraDistanceMult, 0.7, 1.6, defaults.cameraDistanceMult),
+      invertCameraY:
+        typeof parsed.invertCameraY === 'boolean' ? parsed.invertCameraY : defaults.invertCameraY,
+      radioVolume: clampNum(parsed.radioVolume, 0, 1, defaults.radioVolume),
+      cityAmbientVolume: clampNum(parsed.cityAmbientVolume, 0, 1, defaults.cityAmbientVolume),
+      geigerEnabled:
+        typeof parsed.geigerEnabled === 'boolean' ? parsed.geigerEnabled : defaults.geigerEnabled,
+      hudScale: clampNum(parsed.hudScale, 0.8, 1.2, defaults.hudScale),
+      hudOpacity: clampNum(parsed.hudOpacity, 0.5, 1.0, defaults.hudOpacity),
     };
   } catch {
     return defaults;

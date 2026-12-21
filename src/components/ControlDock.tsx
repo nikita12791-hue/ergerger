@@ -415,7 +415,13 @@ export function ControlDock({
   const activeQuest = hud.quests.find((q) => !q.completed);
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-3 sm:p-5">
+    <div
+      className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-3 sm:p-5"
+      style={{
+        opacity: Math.max(0.5, Math.min(1.0, settings.hudOpacity ?? 0.95)),
+        zoom: Math.max(0.8, Math.min(1.2, settings.hudScale ?? 1.0)),
+      }}
+    >
       {/* Top Row: Left Status & Quests + Right GTA Minimap Radar */}
       <div className="flex items-start justify-between gap-2 sm:gap-4">
         <div className="flex flex-col gap-2 max-w-[58vw] sm:max-w-lg">

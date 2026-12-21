@@ -136,7 +136,11 @@ export type LocationId =
   | 'autodrome_chaika'
   | 'rusanivka'
   | 'chornobyl'
-  | 'metro_chornobyl';
+  | 'metro_chornobyl'
+  | 'north_bridge'
+  | 'aviation_museum'
+  | 'multi_parking'
+  | 'holosiiv_serpentine';
 
 export type SkiGearMode = 'none' | 'snowboard' | 'ski';
 export type PlaneFlightStage =
@@ -222,6 +226,8 @@ export interface ApartmentState {
 export type GraphicsQuality = 'low' | 'medium' | 'high';
 export type SnowDensityMode = 'off' | 'light' | 'normal' | 'heavy';
 export type CarHandlingMode = 'arcade' | 'drift';
+export type ColorGradeMode = 'standard' | 'gta_sa' | 'frost_cinema' | 'night_neon';
+export type FpsLimitMode = 0 | 30 | 60;
 
 export interface GameSettings {
   graphicsQuality: GraphicsQuality;
@@ -237,13 +243,36 @@ export interface GameSettings {
   reflectionsEnabled: boolean;
   /** Toggle atmospheric winter horizon fog. */
   fogEnabled: boolean;
+  /** Frame rate cap: 0 = uncapped, 30 or 60 FPS. */
+  fpsLimit: FpsLimitMode;
+  /** Traffic and pedestrian density multiplier (0..1.5). */
+  trafficDensity: number;
+  /** Color grading preset applied cleanly to viewport. */
+  colorGrade: ColorGradeMode;
+  /** Viewport brightness multiplier (0.75..1.35). */
+  brightness: number;
+  /** Day/night auto-cycle speed multiplier (0 = pause, 1 = normal, 3 = fast). */
+  timeCycleSpeed: number;
   snowDensity: SnowDensityMode;
   cameraSensitivity: number;
+  /** Base camera field of view in degrees (50..95). */
+  cameraFov: number;
+  /** Third-person camera distance multiplier (0.7..1.6). */
+  cameraDistanceMult: number;
+  /** Invert vertical camera pitch input. */
+  invertCameraY: boolean;
   walkSpeedMult: number;
   carSpeedMult: number;
   carHandlingMode: CarHandlingMode;
   musicVolume: number;
+  radioVolume: number;
+  cityAmbientVolume: number;
   sfxVolume: number;
+  geigerEnabled: boolean;
+  /** HUD size multiplier (0.8..1.2). */
+  hudScale: number;
+  /** HUD background/element opacity (0.5..1.0). */
+  hudOpacity: number;
   showMinimap: boolean;
   showQuestBanner: boolean;
   showFps: boolean;
@@ -267,13 +296,26 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   resolutionScale: 1.0,
   reflectionsEnabled: true,
   fogEnabled: true,
+  fpsLimit: 0,
+  trafficDensity: 1.0,
+  colorGrade: 'standard',
+  brightness: 1.0,
+  timeCycleSpeed: 1.0,
   snowDensity: 'normal',
   cameraSensitivity: 1.0,
+  cameraFov: 68,
+  cameraDistanceMult: 1.0,
+  invertCameraY: false,
   walkSpeedMult: 1.0,
   carSpeedMult: 1.0,
   carHandlingMode: 'arcade',
   musicVolume: 0.75,
+  radioVolume: 0.75,
+  cityAmbientVolume: 0.7,
   sfxVolume: 0.85,
+  geigerEnabled: true,
+  hudScale: 1.0,
+  hudOpacity: 0.95,
   showMinimap: true,
   showQuestBanner: true,
   showFps: true,
@@ -291,6 +333,8 @@ export function getDefaultSettingsForDevice(): GameSettings {
       resolutionScale: 0.9,
       reflectionsEnabled: false,
       fogEnabled: true,
+      fpsLimit: 60,
+      trafficDensity: 0.7,
       snowDensity: 'normal',
     };
   }

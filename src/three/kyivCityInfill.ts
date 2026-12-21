@@ -677,6 +677,15 @@ export function buildKyivCityInfill(
     { minX: 402, maxX: 552, minZ: 208, maxZ: 336 }, // Art-Zavod
     { minX: 234, maxX: 556, minZ: 324, maxZ: 604 }, // Troieshchyna
     { minX: 138, maxX: 250, minZ: 254, maxZ: 368 }, // Muromets X-Park
+    // Expansion 3 landmarks (prevent infill buildings/trees clipping into Chaika, Rusanivka & Chornobyl!)
+    { minX: -598, maxX: -348, minZ: -178, maxZ: 20 }, // Autodrome Chaika, pits, AZS, STO & east approach road
+    { minX: -606, maxX: -406, minZ: 378, maxZ: 564 }, // Chornobyl Zone, Sarcophagus, Pripyat & Metro Chornobyl
+    { minX: -420, maxX: -206, minZ: 406, maxZ: 492 }, // Chornobyl approach road corridor
+    { minX: 438, maxX: 632, minZ: -488, maxZ: -312 }, // Rusanivka «Kyiv Venice» canals & buildings
+    // Expansion 4 landmarks (clear of procedural buildings & trees)
+    { minX: -522, maxX: -412, minZ: -358, maxZ: -222 }, // Aviation Museum & pedestrian promenade
+    { minX: -532, maxX: -424, minZ: -86, maxZ: 102 }, // Multi-level Parking (P1-P3) & Chaika connector road
+    { minX: 238, maxX: 410, minZ: -846, maxZ: -664 }, // Forest Serpentine rally clearing
     // Manual infill corridor roads, alleys, roundabouts & pockets
     { minX: -198, maxX: 198, minZ: -886, maxZ: -850 },
     { minX: -66, maxX: -30, minZ: -886, maxZ: -724 },

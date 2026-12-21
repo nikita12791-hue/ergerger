@@ -111,7 +111,11 @@ export function categorizeLandmark(id: LocationId): Exclude<LandmarkCategory, 'a
     id === 'night_club' ||
     id === 'autodrome_chaika' ||
     id === 'rusanivka' ||
-    id === 'chornobyl'
+    id === 'chornobyl' ||
+    id === 'north_bridge' ||
+    id === 'aviation_museum' ||
+    id === 'multi_parking' ||
+    id === 'holosiiv_serpentine'
   ) {
     return 'new_kyiv';
   }
@@ -403,6 +407,10 @@ export function CityMapModal({
               {renderRect(508, -440, 582, -360, '#1e4234', 10)}
               {renderRect(-586, 389, -430, 547, '#344235', 8)}
               {renderRect(-562, 412, -528, 452, '#475569', 6)}
+              {renderRect(24, 418, 276, 438, '#64748b', 3)}
+              {renderRect(-508, -302, -424, -234, '#475569', 6)}
+              {renderRect(-519, 47, -465, 89, '#334155', 5)}
+              {renderRect(240, -840, 408, -666, '#1e3a2f', 12)}
 
               {/* District Labels */}
               <text x={toSvg(115, -360)[0]} y={toSvg(115, -360)[1]} fill="#38bdf8" fontSize="11" opacity="0.55" fontWeight="700">ДНІПРО</text>
@@ -437,6 +445,10 @@ export function CityMapModal({
               <text x={toSvg(-505, -80)[0]} y={toSvg(-505, -80)[1]} fill="#f87171" fontSize="9.2" textAnchor="middle" fontWeight="700">Чайка</text>
               <text x={toSvg(545, -400)[0]} y={toSvg(545, -400)[1]} fill="#7dd3fc" fontSize="9.2" textAnchor="middle" fontWeight="700">Русанівка</text>
               <text x={toSvg(-508, 492)[0]} y={toSvg(-508, 492)[1]} fill="#a3e635" fontSize="9" textAnchor="middle" fontWeight="700">Чорнобиль</text>
+              <text x={toSvg(148, 412)[0]} y={toSvg(148, 412)[1]} fill="#e2e8f0" fontSize="7.4" textAnchor="middle" fontWeight="700">Північний міст</text>
+              <text x={toSvg(-466, -310)[0]} y={toSvg(-466, -310)[1]} fill="#fde047" fontSize="7.2" textAnchor="middle" fontWeight="700">Музей авіації</text>
+              <text x={toSvg(-492, 102)[0]} y={toSvg(-492, 102)[1]} fill="#facc15" fontSize="7.2" textAnchor="middle" fontWeight="700">Паркінг P3</text>
+              <text x={toSvg(324, -850)[0]} y={toSvg(324, -850)[1]} fill="#86efac" fontSize="7.2" textAnchor="middle" fontWeight="700">Серпантин</text>
 
               {/* Main Roads */}
               <g stroke="#3c4c63" strokeWidth="3.2" strokeLinecap="round">

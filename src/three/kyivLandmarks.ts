@@ -43,6 +43,7 @@ import {
 } from './kyivNewPlaces';
 import { markDynamic, markMutableMaterial } from './sceneOptimizer';
 import { buildKyivExpansion3, type KyivExpansion3Handle } from './kyivExpansion3';
+import { buildKyivExpansion4, type KyivExpansion4Handle } from './kyivExpansion4';
 import { isLikelyMobileDevice } from '../types/scene';
 import {
   buildRainbowJkAndVasylkivska,
@@ -4670,6 +4671,11 @@ export function buildKyivLandmarks(
     disposables,
     textures,
   });
+  const expansion4: KyivExpansion4Handle = buildKyivExpansion4(scene, {
+    colliders,
+    disposables,
+    textures,
+  });
 
   markDynamic(
     shipVesselGroup,
@@ -4959,6 +4965,7 @@ export function buildKyivLandmarks(
       rainbowJk.update(dt, metroAnimTime, playerPos);
       comfortAndRespublika.update(dt, metroAnimTime, playerPos);
       expansion3.update(dt, metroAnimTime, playerPos);
+      expansion4.update(dt, metroAnimTime, playerPos);
       if (starShowTimer > 0) {
         starShowTimer = Math.max(0, starShowTimer - dt);
       }
@@ -5124,6 +5131,7 @@ export function buildKyivLandmarks(
       cityInfill.dispose();
       metroNetwork.dispose();
       expansion3.dispose();
+      expansion4.dispose();
       scene.remove(root);
       disposables.forEach((d) => d.dispose());
     },

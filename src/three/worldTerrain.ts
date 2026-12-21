@@ -148,6 +148,10 @@ export const LANDMARKS: LandmarkPoint[] = [
   { id: 'rusanivka', label: 'Русанівка · Київська Венеція', position: [482.0, 0.36, -400.0], yaw: -Math.PI * 0.5 },
   { id: 'chornobyl', label: 'Чорнобильська зона · Прип’ять', position: [-458.0, 0.12, 468.0], yaw: Math.PI * 0.5 },
   { id: 'metro_chornobyl', label: 'Метро Чорнобиль (Спецлінія)', position: [-458.0, 0.12, 427.0], yaw: 0 },
+  { id: 'north_bridge', label: 'Північний (Московський) міст', position: [148.0, 3.65, 428.0], yaw: Math.PI * 0.5 },
+  { id: 'aviation_museum', label: 'Музей авіації (Жуляни)', position: [-444.0, 0.12, -304.0], yaw: 0 },
+  { id: 'multi_parking', label: 'Багаторівневий паркінг (P1–P3)', position: [-452.0, 0.16, 68.0], yaw: Math.PI * 0.5 },
+  { id: 'holosiiv_serpentine', label: 'Лісовий серпантин', position: [256.0, 0.16, -818.0], yaw: -Math.PI * 0.4 },
 ];
 
 const NEW_METRO_STATIONS: Array<{
@@ -1039,6 +1043,35 @@ export function groundHeightAt(x: number, z: number, currentY = 0): number {
     if (x <= 489.0 || x >= 601.0 || z <= -461.0 || z >= -339.0) return 0.34; // Outer promenade rim
     return 0.105; // Canal water level
   }
+  // North (Moskovsky) Bridge across the Dnieper (x: 24..272, z: 418..438, deck y=3.6, flush ramps!)
+  if (x >= 15.0 && x <= 283.0 && z >= 418.0 && z <= 438.0 && currentY > -1.0) {
+    if (x < 24.0) return 0.08;
+    if (x < 42.0) return 0.08 + THREE.MathUtils.clamp((x - 24.0) / 18.0, 0, 1) * (3.6 - 0.08);
+    if (x > 272.0) return 0.08;
+    if (x > 254.0) return 0.08 + THREE.MathUtils.clamp((272.0 - x) / 18.0, 0, 1) * (3.6 - 0.08);
+    return 3.6;
+  }
+  // Aviation Museum concrete apron & pedestrian road (west of Zhuliany runway fence!)
+  if (currentY < 10.0 && x >= -512.0 && x <= -420.0 && z >= -358.0 && z <= -230.0) return 0.08;
+  // Multi-level Parking connector road to Chaika (x: -440..-428, z: -84..78)
+  if (currentY < 6.0 && x >= -444.0 && x <= -426.0 && z >= -84.0 && z <= 78.0) return 0.08;
+  // Multi-level Parking Garage (flat west outskirts: -492, 68, P1: 0.14, P2: 4.6, P3: 9.0 + ramps)
+  if (x >= -520.0 && x <= -444.0 && z >= 46.0 && z <= 90.0) {
+    if (x > -465.0) return 0.14; // east entry apron
+    if (z >= 51.0 && z <= 59.0 && x >= -504.0 && x <= -484.0 && currentY <= 6.2) {
+      const t1 = THREE.MathUtils.clamp((-484.0 - x) / 19.5, 0, 1);
+      return 0.14 + t1 * 4.46;
+    }
+    if (z >= 77.0 && z <= 85.0 && x >= -498.0 && x <= -478.0 && currentY >= 3.0) {
+      const t2 = THREE.MathUtils.clamp((x - -498.0) / 19.5, 0, 1);
+      return 4.6 + t2 * 4.4;
+    }
+    if (currentY >= 7.2) return 9.0;
+    if (currentY >= 2.8) return 4.6;
+    return 0.14;
+  }
+  // Forest Serpentine rally clearing (east of SE metro viaduct, south of TEC-5)
+  if (currentY < 10.0 && x >= 238.0 && x <= 410.0 && z >= -846.0 && z <= -664.0) return 0.14;
 
   if (z >= 50 || z <= -40) {
     if (x >= -84) return 0;
@@ -2122,6 +2155,10 @@ export function resolvePlayerCollisions(
     const onChaikaCar = x >= -585.0 && x <= -355.0 && z >= -168.0 && z <= 8.0;
     const onRusanivkaCar = x >= 444.0 && x <= 622.0 && z >= -480.0 && z <= -320.0;
     const onChornobylCar = x >= -588.0 && x <= -212.0 && z >= 388.0 && z <= 550.0;
+    const onNorthBridgeCar = x >= 15.0 && x <= 283.0 && z >= 418.0 && z <= 455.0;
+    const onAviationMuseumCar = x >= -514.0 && x <= -260.0 && z >= -358.0 && z <= -230.0;
+    const onParkingCar = x >= -522.0 && x <= -426.0 && z >= -86.0 && z <= 92.0;
+    const onHolosiivSerpCar = x >= 190.0 && x <= 410.0 && z >= -874.0 && z <= -664.0;
     if (onChaikaCar) {
       x = THREE.MathUtils.clamp(x, -583.0, -356.0);
       z = THREE.MathUtils.clamp(z, -166.0, 6.0);
@@ -2131,6 +2168,18 @@ export function resolvePlayerCollisions(
     } else if (onChornobylCar) {
       x = THREE.MathUtils.clamp(x, -586.0, -214.0);
       z = THREE.MathUtils.clamp(z, 390.0, 548.0);
+    } else if (onNorthBridgeCar) {
+      x = THREE.MathUtils.clamp(x, 16.0, 282.0);
+      z = THREE.MathUtils.clamp(z, 419.5, 453.5);
+    } else if (onAviationMuseumCar) {
+      x = THREE.MathUtils.clamp(x, -512.0, -261.0);
+      z = THREE.MathUtils.clamp(z, -356.0, -231.0);
+    } else if (onParkingCar) {
+      x = THREE.MathUtils.clamp(x, -520.0, -427.0);
+      z = THREE.MathUtils.clamp(z, -84.0, 90.0);
+    } else if (onHolosiivSerpCar) {
+      x = THREE.MathUtils.clamp(x, 192.0, 408.0);
+      z = THREE.MathUtils.clamp(z, -872.0, -666.0);
     } else if (onPodilBridgeAndTroCar) {
       if (x < 246.0) {
         x = THREE.MathUtils.clamp(x, 28.0, 250.0);
@@ -2384,6 +2433,10 @@ export function resolvePlayerCollisions(
     const onChaikaWalk = x >= -586.0 && x <= -355.0 && z >= -170.0 && z <= 12.0;
     const onRusanivkaWalk = x >= 442.0 && x <= 624.0 && z >= -482.0 && z <= -318.0;
     const onChornobylWalk = x >= -590.0 && x <= -210.0 && z >= 386.0 && z <= 552.0;
+    const onNorthBridgeWalk = x >= 14.0 && x <= 284.0 && z >= 416.0 && z <= 456.0;
+    const onAviationMuseumWalk = x >= -516.0 && x <= -256.0 && z >= -360.0 && z <= -228.0;
+    const onParkingWalk = x >= -524.0 && x <= -424.0 && z >= -86.0 && z <= 94.0;
+    const onHolosiivSerpWalk = x >= 186.0 && x <= 412.0 && z >= -876.0 && z <= -662.0;
 
     if (
       onObolonWalk ||
@@ -2424,7 +2477,11 @@ export function resolvePlayerCollisions(
       onCircusWalk ||
       onChaikaWalk ||
       onRusanivkaWalk ||
-      onChornobylWalk
+      onChornobylWalk ||
+      onNorthBridgeWalk ||
+      onAviationMuseumWalk ||
+      onParkingWalk ||
+      onHolosiivSerpWalk
     ) {
       // Allow free walking inside all Kyiv expansion districts & bridges
     } else if (onTvTowerUpperDeck) {
