@@ -147,6 +147,237 @@ function makeMistTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function makeSarcophagusTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    // Base weathered galvanized steel cladding
+    ctx.fillStyle = '#73828f';
+    ctx.fillRect(0, 0, 512, 512);
+    // Vertical corrugated standing-seam ribs
+    for (let x = 0; x < 512; x += 16) {
+      ctx.fillStyle = x % 32 === 0 ? 'rgba(30,41,59,0.28)' : 'rgba(226,232,240,0.16)';
+      ctx.fillRect(x, 0, 5, 512);
+      ctx.fillStyle = 'rgba(15,23,42,0.14)';
+      ctx.fillRect(x + 6, 0, 2, 512);
+    }
+    // Horizontal riveted structural panel bands
+    for (let y = 0; y < 512; y += 64) {
+      ctx.fillStyle = 'rgba(30,41,59,0.42)';
+      ctx.fillRect(0, y, 512, 5);
+      ctx.fillStyle = 'rgba(203,213,225,0.2)';
+      ctx.fillRect(0, y + 5, 512, 2);
+      for (let x = 8; x < 512; x += 32) {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(x, y + 10, 3, 3);
+        ctx.fillRect(x, y + 54, 3, 3);
+      }
+    }
+    // Darker industrial louver vents across mid-band
+    for (let y = 192; y < 256; y += 10) {
+      ctx.fillStyle = 'rgba(15,23,42,0.52)';
+      ctx.fillRect(24, y, 180, 5);
+      ctx.fillRect(308, y, 180, 5);
+    }
+    // Subtle weathering, soot & rust streaks
+    for (let i = 0; i < 42; i++) {
+      const rx = (i * 89) % 512;
+      const ry = (i * 53) % 440;
+      const rw = 8 + (i % 4) * 7;
+      const rh = 24 + (i % 5) * 18;
+      ctx.fillStyle =
+        i % 3 === 0 ? 'rgba(92,64,51,0.18)' : 'rgba(30,41,59,0.16)';
+      ctx.fillRect(rx, ry, rw, rh);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 2);
+  return tex;
+}
+
+function makePripyatFacadeTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    // Weathered grey-olive Soviet concrete panels
+    ctx.fillStyle = '#737972';
+    ctx.fillRect(0, 0, 512, 512);
+    // Panel seam grid (4 cols x 4 rows per tile)
+    const cw = 128;
+    const ch = 128;
+    for (let gy = 0; gy < 4; gy++) {
+      for (let gx = 0; gx < 4; gx++) {
+        const px = gx * cw;
+        const py = gy * ch;
+        // Slight tone variation per precast slab
+        const shade = ((gx * 7 + gy * 13) % 5) * 4 - 8;
+        ctx.fillStyle = `rgb(${115 + shade},${121 + shade},${113 + shade})`;
+        ctx.fillRect(px + 2, py + 2, cw - 4, ch - 4);
+        // Dark mortar joint
+        ctx.strokeStyle = 'rgba(38,42,38,0.65)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(px, py, cw, ch);
+        // Weathering drip under windowsill
+        ctx.fillStyle = 'rgba(42,50,40,0.34)';
+        ctx.fillRect(px + 26, py + 82, 76, 36);
+        // Recessed hollow window frame
+        const broken = (gx * 3 + gy * 5) % 4 === 0;
+        ctx.fillStyle = '#1d2420';
+        ctx.fillRect(px + 28, py + 24, 72, 58);
+        // Mullions
+        ctx.fillStyle = '#474e47';
+        ctx.fillRect(px + 62, py + 24, 4, 58);
+        ctx.fillRect(px + 28, py + 44, 72, 4);
+        // Glass shard glint on intact panes
+        if (!broken) {
+          ctx.fillStyle = 'rgba(148,163,184,0.28)';
+          ctx.fillRect(px + 31, py + 27, 28, 15);
+          ctx.fillRect(px + 68, py + 50, 29, 28);
+        } else {
+          // Cracked empty dark corner
+          ctx.fillStyle = 'rgba(10,14,12,0.75)';
+          ctx.beginPath();
+          ctx.moveTo(px + 28, py + 24);
+          ctx.lineTo(px + 60, py + 24);
+          ctx.lineTo(px + 42, py + 82);
+          ctx.lineTo(px + 28, py + 82);
+          ctx.closePath();
+          ctx.fill();
+        }
+        // Concrete sill
+        ctx.fillStyle = '#9aa199';
+        ctx.fillRect(px + 24, py + 80, 80, 6);
+        // Moss/rust streak along seam
+        if ((gx + gy) % 2 === 0) {
+          ctx.fillStyle = 'rgba(65,78,52,0.25)';
+          ctx.fillRect(px + 4, py + 6, 12, 60);
+        }
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function makeCrackedConcreteTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#5f6760';
+    ctx.fillRect(0, 0, 512, 512);
+    // Concrete slab grid
+    for (let y = 0; y < 512; y += 128) {
+      for (let x = 0; x < 512; x += 128) {
+        const delta = ((x * 3 + y * 5) % 18) - 9;
+        ctx.fillStyle = `rgb(${95 + delta},${102 + delta},${96 + delta})`;
+        ctx.fillRect(x + 2, y + 2, 124, 124);
+        ctx.strokeStyle = 'rgba(30,36,31,0.55)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x, y, 128, 128);
+      }
+    }
+    // Mottled ash, dust, moss & frost speckles
+    for (let i = 0; i < 160; i++) {
+      const px = (i * 97) % 512;
+      const py = (i * 61) % 512;
+      const r = 6 + (i % 5) * 6;
+      ctx.fillStyle =
+        i % 4 === 0
+          ? 'rgba(212,226,238,0.16)'
+          : i % 3 === 0
+            ? 'rgba(68,86,58,0.22)'
+            : 'rgba(38,44,40,0.18)';
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Subtle slab cracks
+    ctx.strokeStyle = 'rgba(24,28,24,0.58)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 18; i++) {
+      let cx = (i * 113) % 512;
+      let cy = (i * 79) % 512;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      for (let s = 0; s < 4; s++) {
+        cx += ((i + s * 7) % 21) - 10;
+        cy += 10 + ((i + s * 3) % 14);
+        ctx.lineTo(cx, cy);
+      }
+      ctx.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(8, 8);
+  return tex;
+}
+
+function makeCopperRoofTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#0f766e';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let x = 0; x < 256; x += 16) {
+      ctx.fillStyle = x % 32 === 0 ? 'rgba(19,78,74,0.45)' : 'rgba(94,234,212,0.22)';
+      ctx.fillRect(x, 0, 4, 256);
+    }
+    for (let y = 0; y < 256; y += 48) {
+      ctx.fillStyle = 'rgba(15,52,48,0.3)';
+      ctx.fillRect(0, y, 256, 3);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 2);
+  return tex;
+}
+
+function makeWeatheredSteelTexture(baseHex: string): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 32) {
+      ctx.fillStyle = 'rgba(15,23,42,0.16)';
+      ctx.fillRect(0, y, 256, 3);
+    }
+    for (let i = 0; i < 40; i++) {
+      const rx = (i * 67) % 256;
+      const ry = (i * 43) % 256;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(15,23,42,0.14)' : 'rgba(226,232,240,0.10)';
+      ctx.fillRect(rx, ry, 10 + (i % 4) * 6, 18 + (i % 3) * 14);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
 export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Params): KyivExpansion3Handle {
   const { colliders, shopZones, disposables, textures } = params;
   const root = new THREE.Group();
@@ -490,6 +721,13 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   const ruGraniteMatH = track(new THREE.MeshLambertMaterial({ map: ruGraniteTexH, color: 0xdbe4ef }));
   const ruGraniteMatV = track(new THREE.MeshLambertMaterial({ map: ruGraniteTexV, color: 0xdbe4ef }));
 
+  const ruGraniteTexSmall = cloneTiledTex(textures.graniteWall, 2, 1);
+  const ruGraniteMatSmall = track(new THREE.MeshLambertMaterial({ map: ruGraniteTexSmall, color: 0xeaf0f6 }));
+  const ruGraniteTexCap = cloneTiledTex(textures.graniteWall, 2, 2);
+  const ruGraniteMatCap = track(new THREE.MeshLambertMaterial({ map: ruGraniteTexCap, color: 0xd8e0ea }));
+  const ruRoadTex = cloneTiledTex(textures.asphaltSnow, 2, 1);
+  const ruRoadMat = track(new THREE.MeshLambertMaterial({ map: ruRoadTex, color: 0x4b5563 }));
+
   const rimN = new THREE.Mesh(track(new THREE.BoxGeometry(144 - rimThick * 2, 0.72, rimThick)), rimMatNS);
   rimN.position.set(ruX, -0.02, ruZ + 77 - rimThick / 2);
   const rimS = new THREE.Mesh(track(new THREE.BoxGeometry(144 - rimThick * 2, 0.72, rimThick)), rimMatNS);
@@ -500,19 +738,19 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   rimE.position.set(ruX + 72 - rimThick / 2, -0.02, ruZ);
   ruGrp.add(rimN, rimS, rimW, rimE);
 
-  // Granite canal quay copings framing the outer canal walls
+  // Granite canal quay copings framing the outer canal walls (trimmed N/S/W/E — zero corner Z-fight!)
   const qN = new THREE.Mesh(track(new THREE.BoxGeometry(114, 0.8, 1.2)), ruGraniteMatH);
   qN.position.set(ruX, 0.0, ruZ + 61);
   const qS = new THREE.Mesh(track(new THREE.BoxGeometry(114, 0.8, 1.2)), ruGraniteMatH);
   qS.position.set(ruX, 0.0, ruZ - 61);
-  const qW = new THREE.Mesh(track(new THREE.BoxGeometry(1.2, 0.8, 124)), ruGraniteMatV);
+  const qW = new THREE.Mesh(track(new THREE.BoxGeometry(1.2, 0.8, 120.8)), ruGraniteMatV);
   qW.position.set(ruX - 56, 0.0, ruZ);
-  const qE = new THREE.Mesh(track(new THREE.BoxGeometry(1.2, 0.8, 124)), ruGraniteMatV);
+  const qE = new THREE.Mesh(track(new THREE.BoxGeometry(1.2, 0.8, 120.8)), ruGraniteMatV);
   qE.position.set(ruX + 56, 0.0, ruZ);
   ruGrp.add(qN, qS, qW, qE);
 
   // Connecting road straight west from Rusanivka to Osokorky/Pozniaky (x: 448..474)
-  const ruRoad = new THREE.Mesh(track(new THREE.BoxGeometry(30, 0.2, 12)), asphaltMat);
+  const ruRoad = new THREE.Mesh(track(new THREE.BoxGeometry(30, 0.2, 12)), ruRoadMat);
   ruRoad.position.set(ruX - 85, 0.04, ruZ);
   ruGrp.add(ruRoad);
 
@@ -524,18 +762,18 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   island.receiveShadow = true;
   ruGrp.add(island);
 
-  // Granite island quay curbs
+  // Granite island quay curbs (trimmed W/E — zero corner Z-fight!)
   const iqN = new THREE.Mesh(track(new THREE.BoxGeometry(69.2, 0.86, 1.2)), ruGraniteMatH);
   iqN.position.set(ruX, 0.02, ruZ + 39);
   const iqS = new THREE.Mesh(track(new THREE.BoxGeometry(69.2, 0.86, 1.2)), ruGraniteMatH);
   iqS.position.set(ruX, 0.02, ruZ - 39);
-  const iqW = new THREE.Mesh(track(new THREE.BoxGeometry(1.2, 0.86, 78)), ruGraniteMatV);
+  const iqW = new THREE.Mesh(track(new THREE.BoxGeometry(1.2, 0.86, 76.8)), ruGraniteMatV);
   iqW.position.set(ruX - 34, 0.02, ruZ);
-  const iqE = new THREE.Mesh(track(new THREE.BoxGeometry(1.2, 0.86, 78)), ruGraniteMatV);
+  const iqE = new THREE.Mesh(track(new THREE.BoxGeometry(1.2, 0.86, 76.8)), ruGraniteMatV);
   iqE.position.set(ruX + 34, 0.02, ruZ);
   ruGrp.add(iqN, iqS, iqW, iqE);
 
-  // Paved stone cross walkways leading from all 4 bridges to the central gazebo
+  // Paved stone cross walkways + central circular plaza leading from all 4 bridges to gazebo
   const walkTexWE = cloneTiledTex(textures.cobblestoneSnow, 8, 1.5);
   const walkTexNS = cloneTiledTex(textures.cobblestoneSnow, 1.5, 9);
   const walkWE = new THREE.Mesh(
@@ -548,9 +786,14 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
     track(new THREE.MeshLambertMaterial({ map: walkTexNS, color: 0xf1f5f9 })),
   );
   walkNS.position.set(ruX, 0.425, ruZ);
-  ruGrp.add(walkWE, walkNS);
+  const plazaDisk = new THREE.Mesh(
+    track(new THREE.CylinderGeometry(10.5, 10.8, 0.08, 24)),
+    track(new THREE.MeshLambertMaterial({ map: cloneTiledTex(textures.cobblestoneSnow, 3, 3), color: 0xf1f5f9 })),
+  );
+  plazaDisk.position.set(ruX, 0.435, ruZ);
+  ruGrp.add(walkWE, walkNS, plazaDisk);
 
-  // Welcome sign on West entrance bridge
+  // Welcome sign on West entrance bridge (supported on steel posts)
   const ruSignTex = track(
     makeSignTexture('РУСАНІВКА', 'КИЇВСЬКА ВЕНЕЦІЯ · ФОНТАНИ', '#0c4a6e', '#38bdf8', '#f8fafc', '#bae6fd'),
   );
@@ -558,16 +801,20 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   const ruSign = new THREE.Mesh(track(new THREE.PlaneGeometry(11.5, 3.4)), ruSignMat);
   ruSign.position.set(ruX - 66, 5.2, ruZ);
   ruSign.rotation.y = Math.PI / 2;
-  ruGrp.add(ruSign);
   const ruSignBack = new THREE.Mesh(track(new THREE.PlaneGeometry(11.5, 3.4)), ruSignMat);
   ruSignBack.position.set(ruX - 65.8, 5.2, ruZ);
   ruSignBack.rotation.y = -Math.PI / 2;
-  ruGrp.add(ruSignBack);
+  const ruPostGeo = track(new THREE.CylinderGeometry(0.18, 0.24, 5.6, 8));
+  const ruPostL = new THREE.Mesh(ruPostGeo, ruGraniteMatSmall);
+  ruPostL.position.set(ruX - 65.9, 2.8, ruZ - 5.2);
+  const ruPostR = new THREE.Mesh(ruPostGeo, ruGraniteMatSmall);
+  ruPostR.position.set(ruX - 65.9, 2.8, ruZ + 5.2);
+  ruGrp.add(ruSign, ruSignBack, ruPostL, ruPostR);
 
-  // 4 Ornate Arched Pedestrian Bridges crossing the canal (W, E, N, S) with cobblestone decks
+  // 4 Ornate Arched Pedestrian Bridges crossing the canal (W, E, N, S) with cobblestone decks & stone arches
   const bridgeDeckTex = cloneTiledTex(textures.cobblestoneSnow, 5, 1.5);
   const bridgeDeckMat = track(new THREE.MeshLambertMaterial({ map: bridgeDeckTex, color: 0xeaf2fb }));
-  const bridgeStoneMat = track(new THREE.MeshLambertMaterial({ map: ruGraniteTexH, color: 0xf1f5f9 }));
+  const bridgeStoneMat = ruGraniteMatSmall;
   const buildCanalBridge = (bx: number, bz: number, rotateY: number, span: number) => {
     const bg = new THREE.Group();
     const deck = new THREE.Mesh(track(new THREE.BoxGeometry(span, 0.55, 6.4)), bridgeDeckMat);
@@ -618,7 +865,7 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   const fHaloGeo = track(new THREE.CircleGeometry(7.2, 24).rotateX(-Math.PI / 2));
   fCoords.forEach(([fx, fz], idx) => {
     const fMat = fountainColorMats[idx];
-    const base = new THREE.Mesh(track(new THREE.CylinderGeometry(2.6, 3.0, 0.9, 12)), ruGraniteMatH);
+    const base = new THREE.Mesh(track(new THREE.CylinderGeometry(2.6, 3.0, 0.9, 12)), ruGraniteMatSmall);
     base.position.set(fx, 0.1, fz);
     const core = new THREE.Mesh(fCoreGeo, fMat);
     core.position.set(fx, 6.2, fz);
@@ -661,7 +908,7 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
     );
     const body = new THREE.Mesh(track(new THREE.BoxGeometry(sx, h, sz)), tMat);
     body.position.set(tx, h / 2, tz);
-    const cap = new THREE.Mesh(track(new THREE.BoxGeometry(sx + 0.8, 1.1, sz + 0.8)), ruGraniteMatH);
+    const cap = new THREE.Mesh(track(new THREE.BoxGeometry(sx + 0.8, 1.1, sz + 0.8)), ruGraniteMatCap);
     cap.position.set(tx, h + 0.45, tz);
     const crownGlow = new THREE.Mesh(track(new THREE.BoxGeometry(sx + 0.3, 0.45, sz + 0.3)), idx % 2 === 0 ? cyanGlowMat : warmGlowMat);
     crownGlow.position.set(tx, h - 0.5, tz);
@@ -669,14 +916,14 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
     addBoxCollider(tx, tz, sx, sz, h + 1);
   });
 
-  // Glowing warm window highlights (instanced) on tower canal-facing sides
-  const winInst = new THREE.InstancedMesh(track(new THREE.PlaneGeometry(1.7, 2.0)), warmGlowMat, 144);
+  // Glowing warm window highlights (instanced) on tower canal-facing sides (both N/S & W/E!)
+  const winInst = new THREE.InstancedMesh(track(new THREE.PlaneGeometry(1.7, 2.0)), warmGlowMat, 288);
   let winIdx = 0;
   for (const [tx, tz, sx, sz, h] of towerSpots) {
     const rows = Math.min(5, Math.floor((h - 6) / 6));
     for (let r = 0; r < rows; r++) {
       for (let k = -1; k <= 1; k++) {
-        if (winIdx >= 144) break;
+        if (winIdx >= 288) break;
         const wy = 6 + r * 6;
         const faceZ = tz > ruZ ? -sz / 2 - 0.08 : sz / 2 + 0.08;
         dummy.position.set(tx + k * (sx * 0.28), wy, tz + faceZ);
@@ -684,6 +931,13 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
         winInst.setMatrixAt(winIdx++, dummy.matrix);
+        if (winIdx < 288 && Math.abs(tx - ruX) > 40) {
+          const faceX = tx > ruX ? -sx / 2 - 0.08 : sx / 2 + 0.08;
+          dummy.position.set(tx + faceX, wy, tz + k * (sz * 0.28));
+          dummy.rotation.set(0, tx > ruX ? -Math.PI / 2 : Math.PI / 2, 0);
+          dummy.updateMatrix();
+          winInst.setMatrixAt(winIdx++, dummy.matrix);
+        }
       }
     }
   }
@@ -691,11 +945,12 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   winInst.instanceMatrix.needsUpdate = true;
   ruGrp.add(winInst);
 
-  // Island centerpiece gazebo (marble base + copper-teal roof + warm cornice glow) + snowy pines
+  // Island centerpiece gazebo (marble base + textured copper-teal roof + warm cornice glow) + snowy pines
   const gazeboFloorMat = track(
     new THREE.MeshLambertMaterial({ map: cloneTiledTex(textures.marbleFloor, 3, 3), color: 0xf8fafc }),
   );
-  const gazeboRoofMat = track(new THREE.MeshLambertMaterial({ color: 0x0f766e }));
+  const copperRoofTex = track(makeCopperRoofTexture());
+  const gazeboRoofMat = track(new THREE.MeshLambertMaterial({ map: copperRoofTex, color: 0xe6fffb }));
   const gazeboBase = new THREE.Mesh(track(new THREE.CylinderGeometry(5.5, 5.8, 0.6, 12)), gazeboFloorMat);
   gazeboBase.position.set(ruX, 0.65, ruZ);
   const gazeboRoof = new THREE.Mesh(track(new THREE.ConeGeometry(6.2, 3.2, 12)), gazeboRoofMat);
@@ -755,8 +1010,15 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   const czGrp = new THREE.Group();
   czGrp.name = 'ChornobylZone';
 
-  // Cracked ash-grey concrete exclusion zone slab
-  const czBaseMat = track(new THREE.MeshLambertMaterial({ color: 0x5d645e }));
+  // Cracked ash-grey concrete exclusion zone slab (procedural weathered texture!)
+  const czConcreteTex = track(makeCrackedConcreteTexture());
+  const czBaseMat = track(new THREE.MeshLambertMaterial({ map: czConcreteTex, color: 0xd8dfd8 }));
+  const czSteelDarkTex = track(makeWeatheredSteelTexture('#475569'));
+  const czSteelDarkMat = track(new THREE.MeshLambertMaterial({ map: czSteelDarkTex, color: 0xdbe3ec }));
+  const czChimWhiteTex = track(makeWeatheredSteelTexture('#d8dde3'));
+  const czChimRedTex = track(makeWeatheredSteelTexture('#b92b27'));
+  const czChimWhiteMat = track(new THREE.MeshLambertMaterial({ map: czChimWhiteTex, color: 0xf1f5f9 }));
+  const czChimRedMat = track(new THREE.MeshLambertMaterial({ map: czChimRedTex, color: 0xffecec }));
   const czBase = new THREE.Mesh(track(new THREE.BoxGeometry(156, 0.9, 158)), czBaseMat);
   czBase.position.set(czX, -0.37, czZ);
   czBase.receiveShadow = true;
@@ -769,7 +1031,7 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   gPostL.position.set(gateX, 4.6, czZ - 9);
   const gPostR = new THREE.Mesh(gatePostGeo, yellowMat);
   gPostR.position.set(gateX, 4.6, czZ + 9);
-  const gBeam = new THREE.Mesh(track(new THREE.BoxGeometry(1.6, 3.6, 20)), darkConcreteMat);
+  const gBeam = new THREE.Mesh(track(new THREE.BoxGeometry(1.6, 3.6, 20)), czSteelDarkMat);
   gBeam.position.set(gateX, 8.2, czZ);
   const czSignTex = track(
     makeSignTexture('ЗОНА ЧАЕС · ПРИП’ЯТЬ', 'ОБЕРЕЖНО · РАДІАЦІЙНИЙ КОНТРОЛЬ', '#18181b', '#eab308', '#fde047', '#f8fafc', true),
@@ -789,21 +1051,21 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   const fwPivot = new THREE.Group();
   fwPivot.position.set(fwX, 19.5, fwZ);
   const fwLegGeo = track(new THREE.CylinderGeometry(0.45, 0.72, 22, 6));
-  const fwLegL1 = new THREE.Mesh(fwLegGeo, darkConcreteMat);
+  const fwLegL1 = new THREE.Mesh(fwLegGeo, czSteelDarkMat);
   fwLegL1.position.set(fwX - 3.6, 9.8, fwZ - 4.2);
   fwLegL1.rotation.x = 0.22;
-  const fwLegL2 = new THREE.Mesh(fwLegGeo, darkConcreteMat);
+  const fwLegL2 = new THREE.Mesh(fwLegGeo, czSteelDarkMat);
   fwLegL2.position.set(fwX - 3.6, 9.8, fwZ + 4.2);
   fwLegL2.rotation.x = -0.22;
-  const fwLegR1 = new THREE.Mesh(fwLegGeo, darkConcreteMat);
+  const fwLegR1 = new THREE.Mesh(fwLegGeo, czSteelDarkMat);
   fwLegR1.position.set(fwX + 3.6, 9.8, fwZ - 4.2);
   fwLegR1.rotation.x = 0.22;
-  const fwLegR2 = new THREE.Mesh(fwLegGeo, darkConcreteMat);
+  const fwLegR2 = new THREE.Mesh(fwLegGeo, czSteelDarkMat);
   fwLegR2.position.set(fwX + 3.6, 9.8, fwZ + 4.2);
   fwLegR2.rotation.x = -0.22;
   czGrp.add(fwLegL1, fwLegL2, fwLegR1, fwLegR2);
 
-  const fwRimMat = track(new THREE.MeshLambertMaterial({ color: 0x8a9294 }));
+  const fwRimMat = track(new THREE.MeshLambertMaterial({ map: czSteelDarkTex, color: 0xb0bac2 }));
   const fwRim = new THREE.Mesh(track(new THREE.TorusGeometry(13.5, 0.52, 8, 28)), fwRimMat);
   fwRim.rotation.y = Math.PI / 2;
   fwPivot.add(fwRim);
@@ -823,30 +1085,80 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   markDynamic(fwPivot);
   czGrp.add(fwPivot);
 
-  // ChNPP New Safe Confinement Arch (Саркофаг) + tall Red/White Striped Chimney (visible on horizon!)
+  // ChNPP New Safe Confinement Arch (Саркофаг) — properly upright arch + corrugated cladding + closed gable walls + steel ribs!
   const archX = czX - 38;
   const archZ = czZ - 36;
-  const archMat = track(new THREE.MeshLambertMaterial({ color: 0x64748b }));
+  const sarcophagusTex = track(makeSarcophagusTexture());
+  const archShellMat = track(
+    new THREE.MeshLambertMaterial({ map: sarcophagusTex, color: 0xdbe3ea, side: THREE.DoubleSide }),
+  );
+  const gableTex = cloneTiledTex(sarcophagusTex, 2, 1.5);
+  const archGableMat = track(
+    new THREE.MeshLambertMaterial({ map: gableTex, color: 0xcbd5e1, side: THREE.DoubleSide }),
+  );
+  // Rotate ONLY around Z by +90deg so cylinder axis lies along X and arch peak points straight UP (+Y)!
   const nscArch = new THREE.Mesh(
-    track(new THREE.CylinderGeometry(20, 20, 34, 18, 1, false, 0, Math.PI)),
-    archMat,
+    track(new THREE.CylinderGeometry(20, 20, 34, 24, 1, true, 0, Math.PI)),
+    archShellMat,
   );
   nscArch.rotation.z = Math.PI / 2;
-  nscArch.rotation.x = Math.PI / 2;
-  nscArch.position.set(archX, 0.1, archZ);
+  nscArch.position.set(archX, 0.08, archZ);
   czGrp.add(nscArch);
-  addBoxCollider(archX, archZ, 34, 38, 20);
 
-  // Iconic Red-White Ventilation Chimney (52m tall!)
+  // Closed East & West semicircular gable end walls
+  const gableGeo = track(new THREE.CircleGeometry(20, 24, 0, Math.PI));
+  const gableE = new THREE.Mesh(gableGeo, archGableMat);
+  gableE.rotation.y = Math.PI / 2;
+  gableE.position.set(archX + 17.0, 0.08, archZ);
+  const gableW = new THREE.Mesh(gableGeo, archGableMat);
+  gableW.rotation.y = -Math.PI / 2;
+  gableW.position.set(archX - 17.0, 0.08, archZ);
+  czGrp.add(gableE, gableW);
+
+  // 4 External structural steel arch ribs along the vault
+  const ribGeo = track(new THREE.TorusGeometry(20.15, 0.56, 8, 28, Math.PI));
+  for (const dx of [-15.2, -5.0, 5.0, 15.2]) {
+    const rib = new THREE.Mesh(ribGeo, czSteelDarkMat);
+    rib.rotation.y = Math.PI / 2;
+    rib.position.set(archX + dx, 0.08, archZ);
+    czGrp.add(rib);
+  }
+  // Flanking concrete rail plinth beams + ChNPP stencil sign on East gable wall
+  const plinthGeo = track(new THREE.BoxGeometry(36.4, 1.5, 2.2));
+  const plinthN = new THREE.Mesh(plinthGeo, ruGraniteMatCap);
+  plinthN.position.set(archX, 0.8, archZ + 19.6);
+  const plinthS = new THREE.Mesh(plinthGeo, ruGraniteMatCap);
+  plinthS.position.set(archX, 0.8, archZ - 19.6);
+  const nscSignTex = track(
+    makeSignTexture('ЧАЕС · ОБ’ЄКТ УКРИТТЯ', 'НОВИЙ БЕЗПЕЧНИЙ КОНФАЙНМЕНТ · БЛОК 4', '#1f2937', '#eab308', '#fde047', '#cbd5e1', true),
+  );
+  const nscSign = new THREE.Mesh(
+    track(new THREE.PlaneGeometry(18, 4.6)),
+    track(new THREE.MeshBasicMaterial({ map: nscSignTex })),
+  );
+  nscSign.rotation.y = Math.PI / 2;
+  nscSign.position.set(archX + 17.25, 11.0, archZ);
+  czGrp.add(plinthN, plinthS, nscSign);
+  addBoxCollider(archX, archZ, 34, 40, 20);
+
+  // Iconic Red-White Ventilation Chimney (52m tall!) with weathered painted steel + flange rings
   const chimX = archX + 22;
   const chimZ = archZ - 8;
   for (let s = 0; s < 6; s++) {
+    const topR = 2.2 - s * 0.16;
+    const botR = 2.36 - s * 0.16;
     const seg = new THREE.Mesh(
-      track(new THREE.CylinderGeometry(2.2 - s * 0.16, 2.36 - s * 0.16, 8.6, 10)),
-      s % 2 === 0 ? whiteMat : redMat,
+      track(new THREE.CylinderGeometry(topR, botR, 8.6, 12)),
+      s % 2 === 0 ? czChimWhiteMat : czChimRedMat,
     );
     seg.position.set(chimX, 4.3 + s * 8.6, chimZ);
-    czGrp.add(seg);
+    const flange = new THREE.Mesh(
+      track(new THREE.TorusGeometry(botR + 0.08, 0.16, 6, 14)),
+      czSteelDarkMat,
+    );
+    flange.rotation.x = Math.PI / 2;
+    flange.position.set(chimX, s * 8.6 + 0.2, chimZ);
+    czGrp.add(seg, flange);
   }
   const chimBeacon = new THREE.Mesh(track(new THREE.SphereGeometry(0.9, 8, 8)), redGlowMat);
   chimBeacon.position.set(chimX, 52.8, chimZ);
@@ -856,38 +1168,42 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   // Duga Radar Lattice Silhouette (north-west corner)
   const dugaX = czX - 54;
   const dugaZ = czZ + 38;
-  const dugaMat = track(new THREE.MeshLambertMaterial({ color: 0x475569 }));
   for (let i = 0; i < 6; i++) {
-    const mast = new THREE.Mesh(track(new THREE.CylinderGeometry(0.45, 0.7, 42, 6)), dugaMat);
+    const mast = new THREE.Mesh(track(new THREE.CylinderGeometry(0.45, 0.7, 42, 6)), czSteelDarkMat);
     mast.position.set(dugaX, 21, dugaZ - 20 + i * 8);
     czGrp.add(mast);
   }
   for (let h = 10; h <= 40; h += 10) {
-    const bar = new THREE.Mesh(track(new THREE.BoxGeometry(0.9, 0.85, 42)), dugaMat);
+    const bar = new THREE.Mesh(track(new THREE.BoxGeometry(0.9, 0.85, 42)), czSteelDarkMat);
     bar.position.set(dugaX, h, dugaZ);
     czGrp.add(bar);
   }
 
-  // Weathered Pripyat Soviet Panel Buildings with dark hollow windows
-  const pripyatMat = track(new THREE.MeshLambertMaterial({ color: 0x6b726d }));
+  // Weathered Pripyat Soviet Panel Buildings with full 4-sided textured precast facades & roof parapets
+  const pripyatBaseTex = track(makePripyatFacadeTexture());
   const pripyatBlocks: [number, number, number, number, number][] = [
     [czX + 24, czZ + 44, 24, 12, 22],
     [czX + 28, czZ - 42, 22, 12, 18],
     [czX - 24, czZ + 50, 20, 12, 26],
   ];
   for (const [bx, bz, sx, sz, h] of pripyatBlocks) {
-    const blk = new THREE.Mesh(track(new THREE.BoxGeometry(sx, h, sz)), pripyatMat);
+    const sideTexLong = cloneTiledTex(pripyatBaseTex, Math.max(1, Math.round(sx / 10)), Math.max(1, Math.round(h / 10)));
+    const sideTexShort = cloneTiledTex(pripyatBaseTex, Math.max(1, Math.round(sz / 10)), Math.max(1, Math.round(h / 10)));
+    const sideMatLong = track(new THREE.MeshLambertMaterial({ map: sideTexLong, color: 0xd9dfd7 }));
+    const sideMatShort = track(new THREE.MeshLambertMaterial({ map: sideTexShort, color: 0xcfd6cd }));
+    const roofMat = czSteelDarkMat;
+    // BoxGeometry material order: +x, -x, +y, -y, +z, -z
+    const blk = new THREE.Mesh(
+      track(new THREE.BoxGeometry(sx, h, sz)),
+      [sideMatShort, sideMatShort, roofMat, roofMat, sideMatLong, sideMatLong],
+    );
     blk.position.set(bx, h / 2, bz);
-    czGrp.add(blk);
+    const parapet = new THREE.Mesh(track(new THREE.BoxGeometry(sx + 0.7, 0.9, sz + 0.7)), ruGraniteMatCap);
+    parapet.position.set(bx, h + 0.4, bz);
+    const entryDoor = new THREE.Mesh(track(new THREE.BoxGeometry(3.2, 2.8, 0.6)), czSteelDarkMat);
+    entryDoor.position.set(bx, 1.4, bz - sz / 2 - 0.15);
+    czGrp.add(blk, parapet, entryDoor);
     addBoxCollider(bx, bz, sx, sz, h);
-    for (let wy = 4; wy < h - 2; wy += 4.5) {
-      for (let wx = -sx * 0.34; wx <= sx * 0.34; wx += 4.4) {
-        const win = new THREE.Mesh(track(new THREE.PlaneGeometry(2.1, 2.0)), darkConcreteMat);
-        win.position.set(bx + wx, wy, bz - sz / 2 - 0.08);
-        win.rotation.y = Math.PI;
-        czGrp.add(win);
-      }
-    }
   }
 
   // Radiation Warning Signboard & Hazard Barrels
@@ -897,7 +1213,7 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
     track(new THREE.MeshBasicMaterial({ map: radTex })),
   );
   radBoard.position.set(czX + 52, 2.4, czZ - 14);
-  const radPole = new THREE.Mesh(track(new THREE.CylinderGeometry(0.14, 0.14, 3.0, 6)), steelMat);
+  const radPole = new THREE.Mesh(track(new THREE.CylinderGeometry(0.14, 0.14, 3.0, 6)), czSteelDarkMat);
   radPole.position.set(czX + 52, 1.5, czZ - 14);
   czGrp.add(radBoard, radPole);
 
@@ -916,13 +1232,17 @@ export function buildKyivExpansion3(scene: THREE.Scene, params: KyivExpansion3Pa
   const mX = -458;
   const mZ = 418;
   const metroPavilion = new THREE.Group();
-  const mBase = new THREE.Mesh(track(new THREE.BoxGeometry(11, 0.6, 10)), concreteMat);
+  const mBase = new THREE.Mesh(track(new THREE.BoxGeometry(11, 0.6, 10)), ruGraniteMatCap);
   mBase.position.y = 0.25;
-  const mRoof = new THREE.Mesh(track(new THREE.BoxGeometry(12.2, 0.85, 11.2)), darkConcreteMat);
+  const mRoof = new THREE.Mesh(track(new THREE.BoxGeometry(12.2, 0.85, 11.2)), czSteelDarkMat);
   mRoof.position.y = 4.6;
   const mStripe = new THREE.Mesh(track(new THREE.BoxGeometry(12.4, 0.42, 11.4)), yellowMat);
   mStripe.position.y = 4.15;
-  const mCore = new THREE.Mesh(track(new THREE.BoxGeometry(6.8, 3.2, 6.2)), track(new THREE.MeshBasicMaterial({ color: 0x1a2e1f })));
+  const mWallTex = cloneTiledTex(textures.graniteWall, 2, 1);
+  const mCore = new THREE.Mesh(
+    track(new THREE.BoxGeometry(6.8, 3.2, 6.2)),
+    track(new THREE.MeshLambertMaterial({ map: mWallTex, color: 0x3f5443 })),
+  );
   mCore.position.y = 1.9;
   const mSignTex = track(
     makeSignTexture('М  ЧОРНОБИЛЬ', 'СПЕЦЛІНІЯ · ПРИП’ЯТЬ · ЧАЕС', '#111827', '#eab308', '#84cc16', '#fde047', true),
